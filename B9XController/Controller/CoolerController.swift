@@ -38,6 +38,83 @@ struct UpdateInfo {
     let url: URL
 }
 
+/// 目标温控防抖的纯逻辑（无状态、可自检）。
+/// 分档本身不变（温差 ≤1→1，≤2→2，≤4→3，≤6→5，≤8→7，≤10→8，>10→9），
+/// 只在已有当前档位时给升/降档各加 0.5°C 迟滞：升档要多热 0.5°C、降档要多凉 0.5°C，
+/// 迟滞带总宽 1°C。分档宽度最小 1°C（1/2 档）、其余 2°C，1°C 带宽足够压住临界抖动，
+/// 又不会让实际温度偏离目标太远。进 Freeze（9 档）不迟滞：温差 >10 立即进，安全优先；
+/// 出 Freeze 要温差 ≤9.5 才降，避免在 10°C 临界反复进出 Freeze。
+enum ThermalLevelDecider {
+    /// 单边迟滞量（°C）。
+    static let hysteresisC = 0.5
+    /// 档位切换最小间隔（秒）。评估每 2 秒一次，10 秒即至少稳住 5 次评估再换档；
+    /// 进 Freeze、大幅升档（≥3 档）不受间隔限制。
+    static let minSwitchInterval: TimeInterval = 10
+
+    /// 无迟滞的原始分档。
+    static func rawLevel(diff: Double) -> Int {
+        if diff <= 1 { return 1 }
+        if diff <= 2 { return 2 }
+        if diff <= 4 { return 3 }
+        if diff <= 6 { return 5 }
+        if diff <= 8 { return 7 }
+        if diff <= 10 { return 8 }
+        return 9
+    }
+
+    /// 带迟滞的目标档位。current 为 nil（环路刚开启）时用原始分档，立即到位。
+    static func level(diff: Double, current: Int?) -> Int {
+        let raw = rawLevel(diff: diff)
+        guard let current, raw != current else { return raw }
+        if raw == 9 { return 9 }  // 进 Freeze 不迟滞
+        // 升档按 diff-0.5 算、降档按 diff+0.5 算：等价于阈值各外推 0.5°C。
+        let shifted = raw > current ? diff - hysteresisC : diff + hysteresisC
+        return rawLevel(diff: shifted)
+    }
+
+    /// 最小间隔门：距上次换档不足 minSwitchInterval 时暂缓（下次评估再议）。
+    /// 豁免：首次下发、进 Freeze、大幅升档（≥3 档，如温度骤升）。
+    static func shouldApply(desired: Int, current: Int?, secondsSinceLastSwitch: TimeInterval?) -> Bool {
+        guard let current, desired != current else { return true }
+        if desired == 9 { return true }
+        if desired - current >= 3 { return true }
+        guard let elapsed = secondsSinceLastSwitch else { return true }
+        return elapsed >= minSwitchInterval
+    }
+
+    #if DEBUG
+    /// 纯逻辑自检（仅 DEBUG 构建启动时跑；Release 整段编译掉）。
+    static func selfCheck() {
+        // 原始分档边界不变。
+        assert(rawLevel(diff: 1) == 1 && rawLevel(diff: 2) == 2 && rawLevel(diff: 4) == 3)
+        assert(rawLevel(diff: 6) == 5 && rawLevel(diff: 8) == 7 && rawLevel(diff: 10) == 8)
+        assert(rawLevel(diff: 10.1) == 9 && rawLevel(diff: -5) == 1)
+        // 首次（无当前档）立即到位。
+        assert(level(diff: 4.4, current: nil) == 5)
+        // 迟滞：3 档在温差 4.4 不升、4.6 才升 5；5 档在 3.8 不降、3.4 才降 3。
+        assert(level(diff: 4.4, current: 3) == 3)
+        assert(level(diff: 4.6, current: 3) == 5)
+        assert(level(diff: 3.8, current: 5) == 5)
+        assert(level(diff: 3.4, current: 5) == 3)
+        // 窄档同样成立：1 档 1.4 不升、1.6 升 2；2 档 0.6 不降、0.4 降 1。
+        assert(level(diff: 1.4, current: 1) == 1 && level(diff: 1.6, current: 1) == 2)
+        assert(level(diff: 0.6, current: 2) == 2 && level(diff: 0.4, current: 2) == 1)
+        // Freeze：温差 >10 立即进（不迟滞）；已在 Freeze 时 9.8 不出、9.4 才出。
+        assert(level(diff: 10.1, current: 8) == 9)
+        assert(level(diff: 9.8, current: 9) == 9)
+        assert(level(diff: 9.4, current: 9) == 8)
+        // 最小间隔：普通换档 10 秒内暂缓、满 10 秒放行；
+        // 进 Freeze / 大幅升档 / 首次下发豁免。
+        assert(!shouldApply(desired: 5, current: 3, secondsSinceLastSwitch: 4))
+        assert(shouldApply(desired: 5, current: 3, secondsSinceLastSwitch: 10))
+        assert(shouldApply(desired: 9, current: 8, secondsSinceLastSwitch: 0))
+        assert(shouldApply(desired: 7, current: 3, secondsSinceLastSwitch: 0))
+        assert(shouldApply(desired: 3, current: nil, secondsSinceLastSwitch: 0))
+        assert(shouldApply(desired: 3, current: 3, secondsSinceLastSwitch: 0))
+    }
+    #endif
+}
+
 /// 业务控制器：把 BLE 字节流翻译成 UI 可用的状态与命令。
 /// 行为以 `V2-SPEC.md §3–§5` 为准。
 @MainActor
@@ -138,9 +215,11 @@ final class CoolerController: ObservableObject {
     private var shutdownWorkItems: [DispatchWorkItem] = []
     private var lightTxAttempt = 0
 
-    /// 软件温控环路：上次下发的档位（去重用）与 Freeze 退出后待补的档位。
+    /// 软件温控环路：上次下发的档位（去重/迟滞基准）与 Freeze 退出后待补的档位。
     private var thermalLastLevel: Int?
     private var pendingThermalLevel: Int?
+    /// 上次真正换档的时刻（防抖最小间隔用；nil = 本轮环路还没换过档）。
+    private var thermalLastSwitchAt: Date?
 
     /// 会话状态机（DEEP-DIVE §3）：事件由控制器喂入，效果由控制器执行。
     private var machine = SessionMachine()
@@ -165,6 +244,9 @@ final class CoolerController: ObservableObject {
     }
 
     init() {
+        #if DEBUG
+        ThermalLevelDecider.selfCheck()
+        #endif
         freezeDesired = UserDefaults.standard.bool(forKey: DefaultsKey.freezeDesired)
         ble.$connection.assign(to: &$connection)
         ble.$devices.assign(to: &$devices)
@@ -372,6 +454,7 @@ final class CoolerController: ObservableObject {
         pendingModeRequest = nil
         pendingThermalLevel = nil
         thermalLastLevel = nil
+        thermalLastSwitchAt = nil
         demoMode = true
         state = .demo
         phase = .ready
@@ -434,6 +517,7 @@ final class CoolerController: ObservableObject {
         pendingModeRequest = nil
         pendingThermalLevel = nil
         thermalLastLevel = nil
+        thermalLastSwitchAt = nil
         ble.disconnect()
         state = CoolerState()
         phase = .disconnected
@@ -642,6 +726,7 @@ final class CoolerController: ObservableObject {
             freezeSettledHandler = nil
             pendingThermalLevel = nil
             thermalLastLevel = nil
+            thermalLastSwitchAt = nil
             state.ready = false
             state.pendingRunMode = nil
             applySessionEffects(machine.handle(.connectionLost, now: Date()))
@@ -749,6 +834,7 @@ final class CoolerController: ObservableObject {
         if mode == 0 {
             state.softwareThermalMode = 0
             thermalLastLevel = nil
+            thermalLastSwitchAt = nil
             pendingThermalLevel = nil
             if state.freezeMode { setFreezeEnabled(false) }
             log("已退出\(Self.thermalModeName(previous))")
@@ -758,6 +844,7 @@ final class CoolerController: ObservableObject {
         manualOverrideUntil = nil
         state.softwareThermalMode = mode
         thermalLastLevel = nil
+        thermalLastSwitchAt = nil
         log("已开启\(Self.thermalModeName(mode))")
         evaluateSoftwareThermal()
     }
@@ -769,6 +856,8 @@ final class CoolerController: ObservableObject {
     /// 目标温控的目标冷面温度（-20..16）。
     func setCoolerTargetC(_ celsius: Int) {
         state.coolerTargetC = max(-20, min(celsius, 16))
+        // 用户亲手改目标：清掉防抖间隔，立即按新目标评估（迟滞基准保留）。
+        thermalLastSwitchAt = nil
         evaluateSoftwareThermal()
     }
 
@@ -790,21 +879,17 @@ final class CoolerController: ObservableObject {
         let previous = state.softwareThermalMode
         state.softwareThermalMode = 0
         thermalLastLevel = nil
+        thermalLastSwitchAt = nil
         pendingThermalLevel = nil
         if state.freezeMode { setFreezeEnabled(false) }
         log("已退出\(Self.thermalModeName(previous))")
     }
 
-    /// 目标温控档位：温差 ≤1→1，≤2→2，≤4→3，≤6→5，≤8→7，≤10→8，>10→9。
+    /// 目标温控档位：原始分档见 ThermalLevelDecider.rawLevel，
+    /// 已有当前档位时带 ±0.5°C 迟滞，防止临界点来回跳档。
     private func decideCoolerTargetLevel(coldTemperature: Double, target: Int) -> Int {
-        let diff = coldTemperature - Double(target)
-        if diff <= 1 { return 1 }
-        if diff <= 2 { return 2 }
-        if diff <= 4 { return 3 }
-        if diff <= 6 { return 5 }
-        if diff <= 8 { return 7 }
-        if diff <= 10 { return 8 }
-        return 9
+        ThermalLevelDecider.level(diff: coldTemperature - Double(target),
+                                  current: thermalLastLevel)
     }
 
     /// 每收到 0x13 或每 2 秒算一次档位。
@@ -826,6 +911,11 @@ final class CoolerController: ObservableObject {
         default:
             return
         }
+        // 防抖最小间隔：换档太频繁时暂缓，下次评估（2 秒后）再议；
+        // 进 Freeze / 大幅升档在 shouldApply 里豁免，不会被间隔拖住。
+        let elapsed = thermalLastSwitchAt.map { Date().timeIntervalSince($0) }
+        guard ThermalLevelDecider.shouldApply(desired: level, current: thermalLastLevel,
+                                              secondsSinceLastSwitch: elapsed) else { return }
         applyThermalLevel(level)
     }
 
@@ -837,6 +927,8 @@ final class CoolerController: ObservableObject {
                 return
             }
             if freezeTxInFlight && freezeTxTarget { return }
+            thermalLastLevel = 9
+            thermalLastSwitchAt = Date()
             setFreezeEnabled(true)
             return
         }
@@ -854,6 +946,7 @@ final class CoolerController: ObservableObject {
     /// 平坦九点曲线 [档位×9]（走 0x20/4 事务；不标记手动接管、不退出环路）。
     private func sendFlatCurve(level: Int) {
         thermalLastLevel = level
+        thermalLastSwitchAt = Date()
         let req = ModeRequest(
             mode: B9XProtocol.modeCustom,
             target: state.targetTemperature,
