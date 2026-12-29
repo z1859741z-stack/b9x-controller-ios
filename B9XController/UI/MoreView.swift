@@ -20,6 +20,10 @@ struct MoreView: View {
     @State private var lastLabTapAt = Date.distantPast
     @State private var showLabRisk = false
     @State private var showLab = false
+    #if DEBUG
+    /// 巡游第 14 步自动打开外观页（看 Lumen 控件截图）。
+    @State private var showAppearanceTour = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -42,6 +46,11 @@ struct MoreView: View {
                         NavigationLink(destination: LabView(), isActive: $showLab) {
                             EmptyView()
                         }
+                        #if DEBUG
+                        NavigationLink(destination: AppearanceView(), isActive: $showAppearanceTour) {
+                            EmptyView()
+                        }
+                        #endif
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 16)
@@ -65,6 +74,9 @@ struct MoreView: View {
                     if step == 11 { showLabRisk = true }
                     if step == 12 { showLab = true }
                     if step == 13 { scrollToMiddle(proxy) }
+                    #if DEBUG
+                    if step == 14 { showAppearanceTour = true }
+                    #endif
                 }
                 .onAppear {
                     if tour.isTouring && tour.step == 8 { showLegal = true }
@@ -72,6 +84,9 @@ struct MoreView: View {
                     if tour.isTouring && tour.step == 11 { showLabRisk = true }
                     if tour.isTouring && tour.step == 12 { showLab = true }
                     if tour.isTouring && tour.step == 13 { scrollToMiddle(proxy) }
+                    #if DEBUG
+                    if tour.isTouring && tour.step == 14 { showAppearanceTour = true }
+                    #endif
                 }
             }
         }
@@ -280,7 +295,10 @@ struct MoreView: View {
                     .foregroundStyle(Color.b9xTextDim)
             }
             .padding(.vertical, 12)
+            .contentShape(Rectangle())
         }
+        // Lumen：标题用正文墨色（自动样式会把 .primary 染成强调蓝），按下轻压。
+        .buttonStyle(.lumenPress)
     }
 
     private var demoCard: some View {

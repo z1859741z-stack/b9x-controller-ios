@@ -16,8 +16,9 @@ final class TourDriver: ObservableObject {
 
     /// 总步数：0 智能 / 1 固定 / 2 自由 / 3 电池 / 4 目标 / 5 超频 /
     /// 6 自动化 tab / 7 我的 tab / 8 关于页法律 / 9 回首页 / 10 我的 tab 滚到底 /
-    /// 11 实验室风险提示 / 12 实验室结果表预览 / 13 我的 tab 滚到中间。
-    static let lastStep = 13
+    /// 11 实验室风险提示 / 12 实验室结果表预览 / 13 我的 tab 滚到中间 /
+    /// 14 外观页（Lumen 开关 / 滑块 / 分段控件）/ 15 设备功能页（步进器 / 滑块 / 曲线）。
+    static let lastStep = 15
     static let stepInterval: TimeInterval = 1.6
 
     @Published private(set) var step = 0

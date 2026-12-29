@@ -136,7 +136,7 @@ struct ContentView: View {
             withAnimation(.interactiveSpring(response: 0.3, dampingFraction: 0.8)) {
                 switch step {
                 case 6: tab = .automation
-                case 7, 8, 10, 11, 12, 13: tab = .my
+                case 7, 8, 10, 11, 12, 13, 14: tab = .my
                 default: tab = .home
                 }
             }

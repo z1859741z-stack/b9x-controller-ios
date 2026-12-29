@@ -9,6 +9,11 @@ struct HomeView: View {
     @Binding var tab: ContentView.Tab
     @State private var showConnectSheet = false
     @State private var showMetricPicker = false
+    #if DEBUG
+    /// 巡游第 15 步自动打开设备功能页（看 Lumen 步进器 / 滑块截图）。
+    @StateObject private var tour = TourDriver.shared
+    @State private var showFeaturesTour = false
+    #endif
 
     private var state: CoolerState { controller.state }
     private var connected: Bool { controller.isConnected }
@@ -47,6 +52,12 @@ struct HomeView: View {
                     }
 
                     quickControls
+
+                    #if DEBUG
+                    NavigationLink(destination: DeviceFeaturesView(), isActive: $showFeaturesTour) {
+                        EmptyView()
+                    }
+                    #endif
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -68,6 +79,14 @@ struct HomeView: View {
             .sheet(isPresented: $showMetricPicker) {
                 MetricPickerView()
             }
+            #if DEBUG
+            .onChange(of: tour.step) { _, step in
+                if tour.isTouring && step == 15 { showFeaturesTour = true }
+            }
+            .onAppear {
+                if tour.isTouring && tour.step == 15 { showFeaturesTour = true }
+            }
+            #endif
         }
     }
 
@@ -104,6 +123,7 @@ struct HomeView: View {
                         .foregroundStyle(Color.b9xTextDim)
                 }
             }
+            .buttonStyle(.lumenPress)
             Circle()
                 .fill(phaseColor)
                 .frame(width: 8, height: 8)

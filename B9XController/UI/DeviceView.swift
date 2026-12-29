@@ -693,6 +693,7 @@ struct DeviceFeaturesView: View {
                         }
                     }
                 }
+                .buttonStyle(.lumenPress)
 
                 curveCard
                 expertCard
@@ -716,6 +717,7 @@ struct DeviceFeaturesView: View {
                         }
                     }
                 }
+                .buttonStyle(.lumenPress)
 
                 NavigationLink {
                     TimerView()
@@ -736,6 +738,7 @@ struct DeviceFeaturesView: View {
                         }
                     }
                 }
+                .buttonStyle(.lumenPress)
 
                 OverclockExperienceRow()
             }
