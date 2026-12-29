@@ -86,9 +86,10 @@ struct RedMagicCurveView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 14))
+                        .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(.white)
                 }
+                .buttonStyle(.lumenPress)
                 if let message = resultMessage {
                     Text(message)
                         .font(.subheadline)
@@ -121,7 +122,7 @@ struct RedMagicCurveView: View {
                         RedMagicCurveStore.saveLevels(levels)
                         resultMessage = nil
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.lumenPill)
                     .controlSize(.small)
                     .font(.subheadline.bold())
                     .foregroundStyle(Color.b9xAccentLight)
@@ -132,7 +133,7 @@ struct RedMagicCurveView: View {
                             .font(.subheadline)
                             .foregroundStyle(.primary)
                             .frame(width: 44, alignment: .leading)
-                        Slider(value: Binding(
+                        LumenSlider(value: Binding(
                             get: { Double(levels[i]) },
                             set: {
                                 levels[i] = Int($0)
@@ -141,7 +142,8 @@ struct RedMagicCurveView: View {
                         ), in: 1...8, step: 1)
                         .tint(.b9xAccent)
                         Text("\(levels[i]) 档")
-                            .font(.subheadline.monospaced())
+                            .font(.subheadline)
+                            .monospacedDigit()
                             .foregroundStyle(Color.b9xAccentLight)
                             .frame(width: 44, alignment: .trailing)
                     }

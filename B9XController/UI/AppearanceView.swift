@@ -35,7 +35,7 @@ struct AppearanceView: View {
                                 }
                                 .padding(.vertical, 4)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.lumenPress)
                             if material != CardMaterial.allCases.last {
                                 Divider()
                             }
@@ -63,10 +63,11 @@ struct AppearanceView: View {
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Text("\(Int(appearance.cardOpacity * 100))%")
-                                    .font(.subheadline.monospaced())
+                                    .font(.subheadline)
+                                    .monospacedDigit()
                                     .foregroundStyle(Color.b9xAccentLight)
                             }
-                            Slider(value: $appearance.cardOpacity, in: 0.3...1.0, step: 0.05)
+                            LumenSlider(value: $appearance.cardOpacity, in: 0.3...1.0, step: 0.05)
                                 .tint(.b9xAccent)
                         }
                         VStack(alignment: .leading, spacing: 8) {
@@ -76,10 +77,11 @@ struct AppearanceView: View {
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Text("\(Int(appearance.buttonOpacity * 100))%")
-                                    .font(.subheadline.monospaced())
+                                    .font(.subheadline)
+                                    .monospacedDigit()
                                     .foregroundStyle(Color.b9xAccentLight)
                             }
-                            Slider(value: $appearance.buttonOpacity, in: 0.3...1.0, step: 0.05)
+                            LumenSlider(value: $appearance.buttonOpacity, in: 0.3...1.0, step: 0.05)
                                 .tint(.b9xAccent)
                             Text("按钮透明度用于首页模式按钮等填充按钮。")
                                 .font(.caption)
@@ -99,10 +101,11 @@ struct AppearanceView: View {
                                     .foregroundStyle(.primary)
                                 Spacer()
                                 Text(String(format: "%.1f 秒", appearance.animationDuration))
-                                    .font(.subheadline.monospaced())
+                                    .font(.subheadline)
+                                    .monospacedDigit()
                                     .foregroundStyle(Color.b9xAccentLight)
                             }
-                            Slider(value: $appearance.animationDuration, in: 0.1...1.0, step: 0.05)
+                            LumenSlider(value: $appearance.animationDuration, in: 0.1...1.0, step: 0.05)
                                 .tint(.b9xAccent)
                                 .disabled(!appearance.animationsEnabled)
                         }
@@ -113,12 +116,11 @@ struct AppearanceView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Picker("", selection: $appearance.defaultTab) {
-                                Text("首页").tag("home")
-                                Text("自动化").tag("automation")
-                                Text("我的").tag("my")
-                            }
-                            .pickerStyle(.segmented)
+                            LumenSegmented("打开时默认页面", selection: $appearance.defaultTab, options: [
+                                ("home", "首页"),
+                                ("automation", "自动化"),
+                                ("my", "我的"),
+                            ])
                             .frame(width: 210)
                         }
                     }

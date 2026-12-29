@@ -43,6 +43,10 @@ struct B9XControllerApp: App {
                 }
             }
             .environmentObject(appearance)
+            // Lumen 控件：开关 / 进度条全 App 统一样式，强调色 #078cff。
+            .toggleStyle(LumenToggleStyle())
+            .progressViewStyle(LumenProgressStyle())
+            .tint(Color.b9xAccent)
             .onAppear {
                 // 条款版本变化时重新提示：存的版本 ≠ 当前版本就回到待确认。
                 // 巡游（CI 截图，-UITour）直接进首页，不记确认、不启动真连接流程。

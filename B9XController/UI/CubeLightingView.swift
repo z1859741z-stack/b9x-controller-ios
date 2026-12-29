@@ -100,9 +100,10 @@ struct CubeLightingView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .glassBackground((currentFrame != nil && !isSending ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 14))
+                        .glassBackground((currentFrame != nil && !isSending ? LumenTone.prominent : .neutral), in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(currentFrame != nil && !isSending ? .white : Color.b9xTextDim)
                 }
+                .buttonStyle(.lumenPress)
                 .disabled(currentFrame == nil || isSending)
                 if let message = resultMessage {
                     Text(message)
@@ -138,7 +139,7 @@ struct CubeLightingView: View {
                         selectedFrameIndex = frames.count - 1
                         CubeSequenceStore.save(frames)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.lumenPill)
                     .controlSize(.small)
                     .font(.subheadline.bold())
                     .foregroundStyle(Color.b9xAccentLight)
@@ -158,7 +159,7 @@ struct CubeLightingView: View {
                                             .stroke(Color.primary.opacity(0.15), lineWidth: 1)
                                     )
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.lumenPress)
                         }
                     }
                     HStack {
@@ -177,7 +178,7 @@ struct CubeLightingView: View {
                             frames[selectedFrameIndex].pixels = Array(repeating: 0, count: CubeFrame.pixelCount)
                             CubeSequenceStore.save(frames)
                         }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.lumenPill)
                         .controlSize(.small)
                         .font(.subheadline)
                         .foregroundStyle(.red)

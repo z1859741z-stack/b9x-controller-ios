@@ -104,7 +104,8 @@ struct AutomationView: View {
                 .font(.caption)
                 .foregroundStyle(Color.b9xTextDim)
             Text(value)
-                .font(.headline.monospaced())
+                .font(.headline)
+                .lumenNumeric(value)
                 .foregroundStyle(.primary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -135,13 +136,12 @@ struct AutomationView: View {
                             .font(.subheadline)
                             .foregroundStyle(.primary)
                         Spacer()
-                        Picker("", selection: $controller.chargeFollowMode) {
-                            Text("智能变频").tag(B9XProtocol.modeSmart)
-                            Text("固定功率").tag(B9XProtocol.modeManual)
-                            Text("超频模式").tag(B9XProtocol.modeOverclock)
-                            Text("自定义曲线").tag(B9XProtocol.modeCustom)
-                        }
-                        .pickerStyle(.segmented)
+                        LumenSegmented(selection: $controller.chargeFollowMode, options: [
+                            (B9XProtocol.modeSmart, "智能变频"),
+                            (B9XProtocol.modeManual, "固定功率"),
+                            (B9XProtocol.modeOverclock, "超频模式"),
+                            (B9XProtocol.modeCustom, "自定义曲线"),
+                        ])
                         .frame(width: 230)
                     }
                 }
@@ -211,7 +211,7 @@ struct AutomationView: View {
                         .font(.caption)
                         .foregroundStyle(Color.b9xTextDim)
                         .fixedSize(horizontal: false, vertical: true)
-                    Stepper("电池目标 \(state.batteryTargetC)°C", value: Binding(
+                    LumenStepper("电池目标 \(state.batteryTargetC)°C", value: Binding(
                         get: { state.batteryTargetC },
                         set: {
                             markManualOverride()
@@ -235,8 +235,9 @@ struct AutomationView: View {
                     .foregroundStyle(Color.b9xTextDim)
                 Text("\(Int(controller.manualOverrideSeconds)) 秒")
                     .font(.title3.bold())
+                    .lumenNumeric(Int(controller.manualOverrideSeconds))
                     .foregroundStyle(Color.b9xAccentLight)
-                Slider(value: $controller.manualOverrideSeconds, in: 10...300, step: 10)
+                LumenSlider(value: $controller.manualOverrideSeconds, in: 10...300, step: 10)
                     .tint(.b9xAccent)
                 Text("优先级：游戏 > 电池温度 > 充电。超频体验与用户手动操作始终优先。")
                     .font(.subheadline)
@@ -268,9 +269,10 @@ struct AutomationView: View {
                         Image(systemName: "plus")
                             .font(.headline)
                             .padding(8)
-                            .glassBackground(Color.b9xAccent.opacity(0.2), in: Circle())
+                            .glassBackground(.soft, in: Circle())
                             .foregroundStyle(Color.b9xAccentLight)
                     }
+                    .buttonStyle(.lumenPress)
                 }
                 if scenes.isEmpty {
                     Text("还没有场景，点右上角 + 新建一个（比如“睡觉静音”“游戏极寒”）。")
@@ -289,14 +291,17 @@ struct AutomationView: View {
                                     .foregroundStyle(Color.b9xTextDim)
                             }
                             Spacer()
-                            Button("执行") {
+                            Button {
                                 runScene(scene)
+                            } label: {
+                                Text("执行")
+                                    .font(.subheadline.bold())
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 10))
+                                    .foregroundStyle(.white)
                             }
-                            .font(.subheadline.bold())
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 10))
-                            .foregroundStyle(.white)
+                            .buttonStyle(.lumenPress)
                             Button {
                                 editingScene = scene
                             } label: {
@@ -410,10 +415,11 @@ struct AutomationView: View {
                         .foregroundStyle(.primary)
                     Spacer()
                     Text("\(chargingConfig.delaySeconds) 秒")
-                        .font(.subheadline.monospaced())
+                        .font(.subheadline)
+                        .monospacedDigit()
                         .foregroundStyle(Color.b9xAccentLight)
                 }
-                Slider(value: Binding(
+                LumenSlider(value: Binding(
                     get: { Double(chargingConfig.delaySeconds) },
                     set: {
                         chargingConfig.delaySeconds = Int($0)
@@ -544,27 +550,33 @@ struct AutomationView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Stepper("定时 \(shutdownMinutes) 分钟", value: $shutdownMinutes, in: 1...600, step: 5)
+                LumenStepper("定时 \(shutdownMinutes) 分钟", value: $shutdownMinutes, in: 1...600, step: 5)
                     .foregroundStyle(.primary)
                 Toggle("每天重复", isOn: $shutdownRepeat)
                     .foregroundStyle(.primary)
                 HStack(spacing: 10) {
-                    Button("开始定时") {
+                    Button {
                         controller.setTimedShutdown(repeat: shutdownRepeat, enabled: true, minutes: shutdownMinutes)
+                    } label: {
+                        Text("开始定时")
+                            .font(.subheadline.bold())
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(.white)
                     }
-                    .font(.subheadline.bold())
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
-                    Button("取消定时") {
+                    .buttonStyle(.lumenPress)
+                    Button {
                         controller.setTimedShutdown(repeat: false, enabled: false, minutes: 0)
+                    } label: {
+                        Text("取消定时")
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .glassBackground(in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(.red)
                     }
-                    .font(.subheadline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .glassBackground(in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.red)
+                    .buttonStyle(.lumenPress)
                 }
             }
         }
@@ -715,18 +727,17 @@ struct SceneEditorView: View {
                 }
             }
             Section("模式") {
-                Picker("模式", selection: $scene.mode) {
-                    Text("智能温控").tag(B9XProtocol.modeSmart)
-                    Text("手动").tag(B9XProtocol.modeManual)
-                    Text("自定义曲线").tag(B9XProtocol.modeCustom)
-                }
-                .pickerStyle(.segmented)
+                LumenSegmented("模式", selection: $scene.mode, options: [
+                    (B9XProtocol.modeSmart, "智能温控"),
+                    (B9XProtocol.modeManual, "手动"),
+                    (B9XProtocol.modeCustom, "自定义曲线"),
+                ])
                 if scene.mode == B9XProtocol.modeSmart || scene.mode == B9XProtocol.modeManual {
-                    Stepper("目标温度 \(scene.targetTemperature)°C", value: $scene.targetTemperature, in: -20...16)
+                    LumenStepper("目标温度 \(scene.targetTemperature)°C", value: $scene.targetTemperature, in: -20...16)
                 }
                 if scene.mode == B9XProtocol.modeManual {
-                    Stepper("制冷档位 \(scene.coldLevel)", value: $scene.coldLevel, in: 0...B9XProtocol.maxColdLevel, step: 5)
-                    Stepper("风扇档位 \(scene.windLevel)", value: $scene.windLevel, in: B9XProtocol.minWindLevel...B9XProtocol.maxWindLevel, step: 100)
+                    LumenStepper("制冷档位 \(scene.coldLevel)", value: $scene.coldLevel, in: 0...B9XProtocol.maxColdLevel, step: 5)
+                    LumenStepper("风扇档位 \(scene.windLevel)", value: $scene.windLevel, in: B9XProtocol.minWindLevel...B9XProtocol.maxWindLevel, step: 100)
                 }
                 if scene.mode == B9XProtocol.modeCustom {
                     Text("自定义曲线用设备页里保存的九点曲线。")
@@ -736,6 +747,8 @@ struct SceneEditorView: View {
                 Toggle("同时开启超频", isOn: $scene.freezeEnabled)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.b9xBackground)
         .navigationTitle(isNew ? "新建场景" : "编辑场景")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

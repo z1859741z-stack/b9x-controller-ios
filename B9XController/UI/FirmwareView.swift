@@ -70,13 +70,14 @@ struct FirmwareView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .glassBackground((canStart ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 14))
+                            .glassBackground((canStart ? LumenTone.prominent : .neutral), in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(canStart ? .white : Color.b9xTextDim)
                     }
+                    .buttonStyle(.lumenPress)
                     .disabled(!canStart)
                     if stageIsActive(stage) {
                         Button("取消刷写", role: .destructive, action: cancelFlash)
-                            .buttonStyle(.glass)
+                            .buttonStyle(.lumenPill)
                     }
                 }
             }

@@ -225,9 +225,10 @@ struct LegalConsentView: View {
                         Text(LegalText.accept)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
-                            .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 14))
+                            .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(.white)
                     }
+                    .buttonStyle(.lumenPress)
                     Button {
                         onDecline()
                     } label: {
@@ -237,6 +238,7 @@ struct LegalConsentView: View {
                             .glassBackground(in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(.primary)
                     }
+                    .buttonStyle(.lumenPress)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
@@ -276,9 +278,10 @@ struct LegalDeclinedView: View {
                 Text(LegalText.readAgain)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 14))
+                    .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 14))
                     .foregroundStyle(.white)
             }
+            .buttonStyle(.lumenPress)
             .padding(.horizontal, 40)
             Spacer()
         }

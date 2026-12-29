@@ -276,7 +276,7 @@ struct MusicView: View {
                                 .font(.headline)
                                 .foregroundStyle(.primary)
                             Spacer()
-                            Button(engine.isRunning ? "停止" : "开始聆听") {
+                            Button {
                                 if engine.isRunning {
                                     engine.stop()
                                 } else {
@@ -285,12 +285,15 @@ struct MusicView: View {
                                     engine.brightness = brightness
                                     engine.start()
                                 }
+                            } label: {
+                                Text(engine.isRunning ? "停止" : "开始聆听")
+                                    .font(.subheadline.bold())
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 8)
+                                    .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
+                                    .foregroundStyle(.white)
                             }
-                            .font(.subheadline.bold())
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
-                            .foregroundStyle(.white)
+                            .buttonStyle(.lumenPress)
                         }
                         Text(engine.statusMessage)
                             .font(.subheadline)
@@ -302,7 +305,7 @@ struct MusicView: View {
                                     UIApplication.shared.open(url)
                                 }
                             }
-                            .buttonStyle(.glass)
+                            .buttonStyle(.lumenPill)
                             .font(.subheadline)
                         }
                         Text("需要 8.5.2 / 8.5.3 R4/R5 固件才支持音乐律动灯效；旧固件上灯效可能没反应。音频只在本地算频段，不保存、不上传。离开本页即停止聆听。")
@@ -359,7 +362,8 @@ struct MusicView: View {
             ProgressView(value: value)
                 .tint(color)
             Text(String(format: "%.0f%%", value * 100))
-                .font(.subheadline.monospaced())
+                .font(.subheadline)
+                .monospacedDigit()
                 .foregroundStyle(Color.b9xTextDim)
                 .frame(width: 44, alignment: .trailing)
         }
@@ -380,9 +384,10 @@ struct MusicView: View {
                                 .font(.subheadline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
-                                .glassBackground((pattern == item ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 12))
+                                .glassBackground((pattern == item ? LumenTone.prominent : .neutral), in: RoundedRectangle(cornerRadius: 12))
                                 .foregroundStyle(pattern == item ? .white : .primary)
                         }
+                        .buttonStyle(.lumenPress)
                     }
                 }
             }
@@ -398,10 +403,11 @@ struct MusicView: View {
                         .foregroundStyle(.primary)
                     Spacer()
                     Text(String(format: "%.1fx", sensitivity))
-                        .font(.subheadline.monospaced())
+                        .font(.subheadline)
+                        .monospacedDigit()
                         .foregroundStyle(Color.b9xAccentLight)
                 }
-                Slider(value: $sensitivity, in: 0.2...3.0, step: 0.1)
+                LumenSlider(value: $sensitivity, in: 0.2...3.0, step: 0.1)
                     .tint(.b9xAccent)
                 HStack {
                     Text("亮度")
@@ -409,10 +415,11 @@ struct MusicView: View {
                         .foregroundStyle(.primary)
                     Spacer()
                     Text("\(brightness)%")
-                        .font(.subheadline.monospaced())
+                        .font(.subheadline)
+                        .monospacedDigit()
                         .foregroundStyle(Color.b9xAccentLight)
                 }
-                Slider(value: Binding(
+                LumenSlider(value: Binding(
                     get: { Double(brightness) },
                     set: { brightness = Int($0) }
                 ), in: 0...100, step: 1)

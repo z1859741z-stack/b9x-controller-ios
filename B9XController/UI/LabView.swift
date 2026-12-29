@@ -567,7 +567,7 @@ struct LabView: View {
                 Button("开始测试") {
                     runner.start()
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.lumenPill)
                 .disabled(!controller.isConnected || !controller.state.ready || controller.demoMode)
                 if !controller.isConnected || !controller.state.ready {
                     Text("设备未连接或未就绪。")
@@ -614,7 +614,7 @@ struct LabView: View {
                 Button("停止", role: .destructive) {
                     runner.stop()
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.lumenPill)
             }
         }
     }
@@ -653,7 +653,7 @@ struct LabView: View {
                     Button("再测一次") {
                         runner.start()
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.lumenPill)
                     .disabled(runner.isRunning)
                 }
             }

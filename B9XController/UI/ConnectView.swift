@@ -61,7 +61,7 @@ struct ConnectView: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Button("清除") { controller.clearError() }
-                                .buttonStyle(.glass)
+                                .buttonStyle(.lumenPill)
                                 .controlSize(.small)
                                 .font(.subheadline)
                                 .foregroundStyle(Color.b9xAccentLight)
@@ -130,8 +130,9 @@ struct ConnectView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
                         .foregroundStyle(.red)
-                        .glassBackground(Color.red.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                        .glassBackground(.danger, in: RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.lumenPress)
             }
         }
     }
@@ -160,8 +161,9 @@ struct ConnectView: View {
                     Text("退出演示")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .glassBackground(Color.b9xAccent.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+                        .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.lumenPress)
             }
         }
     }
@@ -233,9 +235,10 @@ struct ConnectView: View {
                     Text(controller.connection == .scanning ? "停止扫描" : "扫描设备")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
+                        .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.white)
                 }
+                .buttonStyle(.lumenPress)
             }
         }
     }
@@ -279,7 +282,7 @@ struct ConnectView: View {
                         }
                         .padding(.vertical, 4)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.lumenPress)
                     if entry.id != DeviceCatalogEntry.catalog.last?.id {
                         Divider()
                     }
@@ -307,14 +310,17 @@ struct ConnectView: View {
                                 .foregroundStyle(Color.b9xTextDim)
                         }
                         Spacer()
-                        Button("连接") {
+                        Button {
                             controller.ble.autoConnectLastDevice()
+                        } label: {
+                            Text("连接")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(Color.b9xAccentLight)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8)
+                                .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                         }
-                        .font(.subheadline.bold())
-                        .foregroundStyle(Color.b9xAccentLight)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                        .buttonStyle(.lumenPress)
                     }
                 } else {
                     Text("还没有保存的设备。连接成功后会自动保存，下次打开直接连。")
@@ -381,7 +387,7 @@ struct DeviceTroubleshootingView: View {
                                 .font(.headline.bold())
                                 .foregroundStyle(.white)
                                 .frame(width: 28, height: 28)
-                                .glassBackground(Color.b9xAccent, in: Circle())
+                                .glassBackground(.prominent, in: Circle())
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(step.title)
                                     .font(.headline)
@@ -400,9 +406,10 @@ struct DeviceTroubleshootingView: View {
                     Text("重新扫描")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
+                        .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.white)
                 }
+                .buttonStyle(.lumenPress)
             }
             .padding(.horizontal, 20)
             .padding(.top, 16)

@@ -166,7 +166,7 @@ struct MoreView: View {
                             .foregroundStyle(Color.b9xTextDim)
                     }
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.lumenPress)
                 Toggle("启动时检查更新", isOn: $appearance.checkUpdateOnLaunch)
                     .font(.subheadline)
                     .foregroundStyle(.primary)

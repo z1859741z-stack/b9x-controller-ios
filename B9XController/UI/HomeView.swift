@@ -193,7 +193,7 @@ struct HomeView: View {
                         .foregroundStyle(Color.b9xTextDim)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.lumenPress)
         }
     }
 
@@ -216,13 +216,19 @@ struct HomeView: View {
                         Text(appearance.primaryMetric.title)
                             .font(.subheadline)
                             .foregroundStyle(Color.b9xTextDim)
-                        Text(connected ? Self.valueString(for: appearance.primaryMetric, state: state, controller: controller) : "--")
+                        // 主数值：等宽数字 + 数字滚动（只做显示，数值照设备上报）。
+                        let primaryValue = connected ? Self.valueString(for: appearance.primaryMetric, state: state, controller: controller) : "--"
+                        Text(primaryValue)
                             .font(.system(size: 44, weight: .bold))
+                            .tracking(-1)
+                            .lumenNumeric(primaryValue)
                             .foregroundStyle(.primary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
-                        Text("\(appearance.secondaryMetric.title) \(connected ? Self.valueString(for: appearance.secondaryMetric, state: state, controller: controller) : "--")")
+                        let secondaryLine = "\(appearance.secondaryMetric.title) \(connected ? Self.valueString(for: appearance.secondaryMetric, state: state, controller: controller) : "--")"
+                        Text(secondaryLine)
                             .font(.subheadline)
+                            .lumenNumeric(secondaryLine)
                             .foregroundStyle(Color.b9xTextDim)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -262,7 +268,7 @@ struct HomeView: View {
                         .foregroundStyle(.primary)
                     Spacer()
                     Button("自选参数") { showMetricPicker = true }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.lumenPill)
                         .controlSize(.small)
                         .font(.subheadline)
                         .foregroundStyle(Color.b9xAccentLight)
@@ -302,7 +308,8 @@ struct HomeView: View {
                 .font(.caption)
                 .foregroundStyle(Color.b9xTextDim)
             Text(value)
-                .font(.headline.monospaced())
+                .font(.headline)
+                .lumenNumeric(value)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -349,6 +356,7 @@ struct HomeView: View {
                     )
                 }
             }
+            .buttonStyle(.lumenPress)
         }
     }
 
@@ -385,7 +393,7 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .glassBackground(in: RoundedRectangle(cornerRadius: 20))
+        .glassBackground(.card, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
     }
 
     // ------------------------------------------------------------ 参数取值
@@ -490,6 +498,8 @@ struct MetricPickerView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color.b9xBackground)
             .navigationTitle("自选参数")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

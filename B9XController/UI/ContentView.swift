@@ -3,7 +3,7 @@ import SwiftUI
 /// 应用根视图：三个底栏 tab（首页 / 自动化 / 我的）。
 /// 底栏用系统原生 iOS 26 TabView（Tab API）：系统液态玻璃 Tab 栏，
 /// 比原来的自绘胶囊栏（401×69pt、浅蓝实色选中胶囊）更小、悬浮，
-/// 没有自绘背板也没有不透明选中胶囊；选中着色用原来的选中蓝 #025FD6。
+/// 没有自绘背板也没有不透明选中胶囊；选中着色用 Lumen 强调蓝 #078cff。
 /// 底部安全区：系统 Tab 栏的自动 inset 已兜住最后一行，各页 ScrollView
 /// 只留 .contentMargins(.bottom, 16, for: .scrollContent)，不再另加 80pt
 ///（safeAreaPadding 80pt 会和系统 inset 叠在一起，留白过大）。
@@ -147,9 +147,9 @@ struct ContentView: View {
         }
     }
 
-    /// 页面背景：自定义背景图（有遮罩滑杆）或系统背景色。
-    /// 自定义图优先；没图时浅色走很淡的蓝灰竖向渐变（顶部偏蓝灰、底部偏白，
-    /// 对比克制，让玻璃在白底上也有折射感），深色跟随系统走深色。
+    /// 页面背景：自定义背景图（有遮罩滑杆）或 Lumen 底色。
+    /// 自定义图优先；没图时浅色 #f8f8f9 平铺（Lumen 稿底色，白卡靠柔和投影分层），
+    /// 深色 #0e0f12。
     @ViewBuilder
     private var backgroundLayer: some View {
         if let image = appearance.backgroundImage {
@@ -158,18 +158,8 @@ struct ContentView: View {
                 .scaledToFill()
                 .ignoresSafeArea()
                 .overlay(Color.black.opacity(appearance.mediaDimming))
-        } else if colorScheme == .dark {
-            Color.b9xBackground.ignoresSafeArea()
         } else {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.93, green: 0.95, blue: 0.98),
-                    Color(red: 0.99, green: 0.99, blue: 1.0)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+            Color.b9xBackground.ignoresSafeArea()
         }
     }
 
@@ -201,6 +191,7 @@ enum IconAudit {
         "antenna.radiowaves.left.and.right",
         "bolt.circle.fill", "bolt.fill",
         "checkmark", "checkmark.circle.fill", "checkmark.seal.fill",
+        "minus",
         "chevron.down", "chevron.right",
         "exclamationmark.triangle.fill", "eye",
         "gamecontroller.fill",

@@ -64,9 +64,10 @@ struct LCDView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .glassBackground((selectedImage != nil && !isUploading ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 14))
+                        .glassBackground((selectedImage != nil && !isUploading ? LumenTone.prominent : .neutral), in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(selectedImage != nil && !isUploading ? .white : Color.b9xTextDim)
                 }
+                .buttonStyle(.lumenPress)
                 .disabled(selectedImage == nil || isUploading)
                 if isUploading {
                     ProgressView(value: progress)
@@ -119,6 +120,7 @@ struct LCDView: View {
                         .glassBackground(in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.primary)
                 }
+                .buttonStyle(.lumenPress)
                 .onChange(of: selectedItem) { _, newValue in
                     Task {
                         guard let item = newValue,

@@ -50,7 +50,7 @@ struct OverclockExperienceRow: View {
                     }
                     .padding(.horizontal, 4)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.lumenPress)
                 .disabled(onTap == nil)
             }
         }
@@ -137,6 +137,9 @@ struct ModeGridView: View {
     @State private var localMode: DeviceMode?
     @State private var dispatchTask: Task<Void, Never>?
     @State private var reconcileTask: Task<Void, Never>?
+    /// 选中高亮在六个按钮间滑动（Lumen：一块高亮从当前位置滑向新选项，不是每格各自闪）。
+    @Namespace private var modeHighlight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 在设备功能页里时为 true：曲线编辑器就在下方，“编辑”按钮隐藏。
     var isInFeaturesPage = false
@@ -191,13 +194,15 @@ struct ModeGridView: View {
                     Circle()
                         .fill(Color.b9xAccentLight)
                         .frame(width: 8, height: 8)
-                    Text(displayMode.name)
+                    // 模式名换了就滚动替换（旧名上移、新名从下方进入，只裁在文字范围内）。
+                    LumenRollText(displayMode.name)
                         .font(.headline)
                         .foregroundStyle(.primary)
                 }
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(Color.b9xTextDim)
+                    .contentTransition(.opacity)
 
                 LazyVGrid(
                     columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
@@ -217,13 +222,25 @@ struct ModeGridView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .glassBackground((displayMode == mode ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 14))
+                            .background {
+                                ZStack {
+                                    LumenSurface(tone: .neutral, shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    if displayMode == mode {
+                                        LumenSurface(tone: .prominent, shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                            .matchedGeometryEffect(id: "mode.highlight", in: modeHighlight)
+                                    }
+                                }
+                                .allowsHitTesting(false)
+                            }
+                            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .foregroundStyle(displayMode == mode ? .white : .primary)
                         }
+                        .buttonStyle(.lumenPress)
                         .accessibilityIdentifier("mode.\(mode.rawValue)")
+                        .accessibilityAddTraits(displayMode == mode ? .isSelected : [])
                     }
                 }
-                .animation(.interactiveSpring(response: 0.28, dampingFraction: 0.8), value: displayMode)
+                .animation(Lumen.motion(Lumen.settle, reduce: reduceMotion), value: displayMode)
 
                 modeExclusiveRow
 
@@ -270,7 +287,7 @@ struct ModeGridView: View {
         // 巡游（CI 截图）：按步骤只改本地选中态展示，不发任何模式帧。
         .onChange(of: tour.step) { _, step in
             guard tour.isTouring, step < DeviceMode.allCases.count else { return }
-            withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.8)) {
+            withAnimation(Lumen.motion(Lumen.settle, reduce: reduceMotion)) {
                 localMode = DeviceMode.allCases[step]
             }
         }
@@ -286,18 +303,14 @@ struct ModeGridView: View {
                 Text("档位")
                     .font(.caption)
                     .foregroundStyle(Color.b9xTextDim)
-                Picker("智能档位", selection: Binding(
+                LumenSegmented("智能档位", selection: Binding(
                     get: { state.smartPreset },
                     set: { value in
                         markManualOverride()
                         controller.setSoftwareThermalMode(0)
                         controller.setSmartPreset(value)
                     }
-                )) {
-                    Text("静音").tag(0)
-                    Text("极寒").tag(2)
-                }
-                .pickerStyle(.segmented)
+                ), options: [(0, "静音"), (2, "极寒")])
                 // 点按测试对照探针：把分段 Picker 的全局 frame 喂给 TapTestDriver。
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                     TapTestDriver.shared.recordFrame(tab: "picker-档位", frame: frame)
@@ -308,19 +321,14 @@ struct ModeGridView: View {
                 Text("档位")
                     .font(.caption)
                     .foregroundStyle(Color.b9xTextDim)
-                Picker("手动档位", selection: Binding(
+                LumenSegmented("手动档位", selection: Binding(
                     get: { state.manualPreset },
                     set: { value in
                         markManualOverride()
                         controller.setSoftwareThermalMode(0)
                         controller.setManualPreset(value)
                     }
-                )) {
-                    Text("节能").tag(0)
-                    Text("强劲").tag(1)
-                    Text("极强").tag(2)
-                }
-                .pickerStyle(.segmented)
+                ), options: [(0, "节能"), (1, "强劲"), (2, "极强")])
                 // 点按测试对照探针：同上（手动档位 Picker）。
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
                     TapTestDriver.shared.recordFrame(tab: "picker-档位", frame: frame)
@@ -337,14 +345,17 @@ struct ModeGridView: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.b9xTextDim)
                 } else {
-                    NavigationLink("编辑") {
+                    NavigationLink {
                         DeviceFeaturesView()
+                    } label: {
+                        Text("编辑")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(Color.b9xAccentLight)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                     }
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color.b9xAccentLight)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                    .buttonStyle(.lumenPress)
                 }
             }
         case .battery:
@@ -353,12 +364,17 @@ struct ModeGridView: View {
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                 Spacer()
-                Button("调整") { showBatteryTargetSheet = true }
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color.b9xAccentLight)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                Button {
+                    showBatteryTargetSheet = true
+                } label: {
+                    Text("调整")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(Color.b9xAccentLight)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.lumenPress)
             }
         case .target:
             HStack {
@@ -366,12 +382,17 @@ struct ModeGridView: View {
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                 Spacer()
-                Button("调整") { showCoolerTargetSheet = true }
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color.b9xAccentLight)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                Button {
+                    showCoolerTargetSheet = true
+                } label: {
+                    Text("调整")
+                        .font(.subheadline.bold())
+                        .foregroundStyle(Color.b9xAccentLight)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.lumenPress)
             }
         case .overclock:
             EmptyView()
@@ -405,7 +426,7 @@ struct ModeGridView: View {
     }
 
     private func setLocalMode(_ mode: DeviceMode) {
-        withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.8)) {
+        withAnimation(Lumen.motion(Lumen.settle, reduce: reduceMotion)) {
             localMode = mode
         }
         // 设备没确认就回落到设备真实状态，避免乐观态卡死。
@@ -476,7 +497,7 @@ struct TargetAdjustSheet: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 12) {
                             if kind == .battery {
-                                Stepper(
+                                LumenStepper(
                                     "电池目标 \(state.batteryTargetC)°C",
                                     value: Binding(
                                         get: { state.batteryTargetC },
@@ -492,7 +513,7 @@ struct TargetAdjustSheet: View {
                                     .font(.caption)
                                     .foregroundStyle(Color.b9xTextDim)
                             } else {
-                                Stepper(
+                                LumenStepper(
                                     "冷面目标 \(state.coolerTargetC)°C",
                                     value: Binding(
                                         get: { state.coolerTargetC },
@@ -590,7 +611,7 @@ struct TimerView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(Color.b9xAccentLight)
                         }
-                        Stepper("时长 \(Int(minutes)) 分钟", value: $minutes, in: 5...480, step: 5)
+                        LumenStepper("时长 \(Int(minutes)) 分钟", value: $minutes, in: 5...480, step: 5)
                             .foregroundStyle(.primary)
                         Toggle("仅执行一次", isOn: $once)
                             .foregroundStyle(.primary)
@@ -601,9 +622,10 @@ struct TimerView: View {
                                 Text("开始定时")
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
+                                    .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
                                     .foregroundStyle(.white)
                             }
+                            .buttonStyle(.lumenPress)
                             Button {
                                 controller.setTimedShutdown(repeat: false, enabled: false, minutes: 0)
                             } label: {
@@ -613,6 +635,7 @@ struct TimerView: View {
                                     .glassBackground(in: RoundedRectangle(cornerRadius: 12))
                                     .foregroundStyle(.primary)
                             }
+                            .buttonStyle(.lumenPress)
                         }
                     }
                 }
@@ -746,7 +769,7 @@ struct DeviceFeaturesView: View {
     private var targetStepperCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                Stepper(
+                LumenStepper(
                     "目标温度 \(state.coolerTargetC)°C",
                     value: Binding(
                         get: { state.coolerTargetC },
@@ -817,10 +840,11 @@ struct DeviceFeaturesView: View {
                 ForEach(0..<9, id: \.self) { i in
                     HStack {
                         Text("\(FreeCurve.temperatures[i])°C")
-                            .font(.caption.monospaced())
+                            .font(.caption)
+                            .monospacedDigit()
                             .foregroundStyle(Color.b9xTextDim)
                             .frame(width: 44, alignment: .leading)
-                        Slider(
+                        LumenSlider(
                             value: Binding(
                                 get: { Double(curve[i]) },
                                 set: { curve[i] = Int($0) }
@@ -836,7 +860,8 @@ struct DeviceFeaturesView: View {
                         )
                         .tint(.b9xAccent)
                         Text("\(curve[i])")
-                            .font(.caption.monospaced())
+                            .font(.caption)
+                            .monospacedDigit()
                             .foregroundStyle(.primary)
                             .frame(width: 20, alignment: .trailing)
                     }
@@ -848,9 +873,10 @@ struct DeviceFeaturesView: View {
                     Text("应用曲线")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
+                        .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.white)
                 }
+                .buttonStyle(.lumenPress)
             }
         }
     }

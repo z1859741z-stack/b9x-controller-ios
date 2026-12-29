@@ -128,8 +128,9 @@ struct LEDView: View {
                     .foregroundStyle(Color.b9xAccentLight)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                    .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                 }
+                .buttonStyle(.lumenPress)
             }
         }
     }
@@ -169,11 +170,12 @@ struct LEDView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .glassBackground((selectedType == mode.id ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 14))
+                            .glassBackground((selectedType == mode.id ? LumenTone.prominent : .neutral), in: RoundedRectangle(cornerRadius: 14))
                             .foregroundStyle(selectedType == mode.id ? .white : .primary)
                         }
                     }
                 }
+                .buttonStyle(.lumenPress)
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
             }
@@ -221,22 +223,26 @@ struct LEDView: View {
                         .glassBackground(in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.primary)
                 }
+                .buttonStyle(.lumenPress)
                 HStack {
                     Text("\(colorRange.min)~\(colorRange.max)色；长按色块删除")
                         .font(.subheadline)
                         .foregroundStyle(Color.b9xTextDim)
                     Spacer()
-                    Button("恢复默认") {
+                    Button {
                         colors = LEDDefaults.colors(for: selectedType)
                         selectedChip = 0
                         wheelColor = colors.first ?? .red
                         apply()
+                    } label: {
+                        Text("恢复默认")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(Color.b9xAccentLight)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                     }
-                    .font(.subheadline.bold())
-                    .foregroundStyle(Color.b9xAccentLight)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+                    .buttonStyle(.lumenPress)
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
@@ -296,18 +302,13 @@ struct LEDView: View {
                 Text("速度")
                     .font(.headline)
                     .foregroundStyle(.primary)
-                Picker("", selection: Binding(
+                LumenSegmented("速度", selection: Binding(
                     get: { uiSpeed },
                     set: {
                         uiSpeed = $0
                         apply()
                     }
-                )) {
-                    Text("慢速").tag(0)
-                    Text("中速").tag(1)
-                    Text("快速").tag(2)
-                }
-                .pickerStyle(.segmented)
+                ), options: [(0, "慢速"), (1, "中速"), (2, "快速")])
             }
         }
     }
@@ -321,10 +322,11 @@ struct LEDView: View {
                         .foregroundStyle(.primary)
                     Spacer()
                     Text("\(brightness)%")
-                        .font(.subheadline.monospaced())
+                        .font(.subheadline)
+                        .monospacedDigit()
                         .foregroundStyle(Color.b9xAccentLight)
                 }
-                Slider(
+                LumenSlider(
                     value: Binding(
                         get: { Double(brightness) },
                         set: {
@@ -441,6 +443,7 @@ struct LEDView: View {
                         .glassBackground(in: RoundedRectangle(cornerRadius: 12))
                         .foregroundStyle(.primary)
                 }
+                .buttonStyle(.lumenPress)
                 Text("灯环共 12 颗，下发时取前 8 颗颜色（协议上限 8 色）。")
                     .font(.caption)
                     .foregroundStyle(Color.b9xTextDim)
@@ -464,7 +467,7 @@ struct LEDView: View {
                             .font(.caption.bold())
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .glassBackground(Color.b9xAccent.opacity(0.2), in: RoundedRectangle(cornerRadius: 8))
+                            .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(Color.b9xAccentLight)
                     }
                 }
@@ -492,9 +495,10 @@ struct LEDView: View {
                             .font(.subheadline.bold())
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 12))
+                            .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 12))
                             .foregroundStyle(.white)
                     }
+                    .buttonStyle(.lumenPress)
                     Button {
                         LEDModeLightingStore.remove(for: selectedType)
                         modeLightingNote = "已清除“\(modeName)”保存的灯效，下次切回来用默认"
@@ -506,6 +510,7 @@ struct LEDView: View {
                             .glassBackground(in: RoundedRectangle(cornerRadius: 12))
                             .foregroundStyle(.red)
                     }
+                    .buttonStyle(.lumenPress)
                 }
             }
         }

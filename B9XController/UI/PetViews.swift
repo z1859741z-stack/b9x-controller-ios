@@ -36,9 +36,10 @@ struct PetView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .glassBackground(Color.b9xAccent, in: RoundedRectangle(cornerRadius: 14))
+                        .glassBackground(.prominent, in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(.white)
                 }
+                .buttonStyle(.lumenPress)
                 if player.package != nil {
                     Button("移除当前桌宠包", role: .destructive) {
                         player.unload()
@@ -46,7 +47,7 @@ struct PetView: View {
                         settings.save()
                         importInfo = nil
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.lumenPill)
                     .font(.subheadline)
                 }
                 Button {
@@ -59,6 +60,7 @@ struct PetView: View {
                         .glassBackground(in: RoundedRectangle(cornerRadius: 14))
                         .foregroundStyle(.primary)
                 }
+                .buttonStyle(.lumenPress)
                 Text("桌宠是应用内覆盖层，不是系统悬浮窗。点按桌宠开面板、拖动可以移动、拖到底部关闭。包过大（>32MB）或动作帧超限（>300 帧）会拒绝导入。")
                     .font(.caption)
                     .foregroundStyle(Color.b9xTextDim)
@@ -125,14 +127,17 @@ struct PetView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(player.animationNames, id: \.self) { name in
-                                Button(name) {
+                                Button {
                                     player.play(animation: name)
+                                } label: {
+                                    Text(name)
+                                        .font(.subheadline)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 8)
+                                        .glassBackground((player.currentAnimation == name ? LumenTone.prominent : .neutral), in: RoundedRectangle(cornerRadius: 10))
+                                        .foregroundStyle(player.currentAnimation == name ? .white : .primary)
                                 }
-                                .font(.subheadline)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .glassBackground((player.currentAnimation == name ? Color.b9xAccent : Color.clear), in: RoundedRectangle(cornerRadius: 10))
-                                .foregroundStyle(player.currentAnimation == name ? .white : .primary)
+                                .buttonStyle(.lumenPress)
                             }
                         }
                     }
@@ -289,6 +294,7 @@ struct PetOverlayView: View {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(settings.visibleControls, id: \.self) { key in
                         panelButton(for: key)
+                            .buttonStyle(.lumenPress)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -314,7 +320,8 @@ struct PetOverlayView: View {
                         .font(.caption)
                         .foregroundStyle(Color.b9xTextDim)
                     Text(metricValue(for: key))
-                        .font(.subheadline.bold().monospaced())
+                        .font(.subheadline.bold())
+                        .monospacedDigit()
                         .foregroundStyle(.primary)
                 }
                 .frame(maxWidth: .infinity)
@@ -431,10 +438,11 @@ struct PetSettingsView: View {
                         Text("缩放")
                         Spacer()
                         Text(String(format: "%.1fx", settings.scale))
-                            .font(.subheadline.monospaced())
+                            .font(.subheadline)
+                            .monospacedDigit()
                             .foregroundStyle(Color.b9xAccentLight)
                     }
-                    Slider(value: $settings.scale, in: 0.5...2.0, step: 0.1) { _ in
+                    LumenSlider(value: $settings.scale, in: 0.5...2.0, step: 0.1) { _ in
                         settings.save()
                     }
                 }
@@ -443,7 +451,7 @@ struct PetSettingsView: View {
                     settings.positionY = 0.75
                     settings.save()
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.lumenPill)
             }
             Section("面板上显示的参数") {
                 ForEach(PetManifest.availableMetricKeys, id: \.key) { item in
@@ -490,6 +498,8 @@ struct PetSettingsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.b9xBackground)
         .navigationTitle("桌宠设置")
         .navigationBarTitleDisplayMode(.inline)
     }

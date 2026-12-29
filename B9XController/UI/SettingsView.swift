@@ -44,18 +44,20 @@ struct BackupRestoreView: View {
                                 Label("导出设置", systemImage: "square.and.arrow.up")
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .glassBackground(Color.b9xAccent.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+                                    .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                                     .foregroundStyle(.primary)
                             }
+                            .buttonStyle(.lumenPress)
                             Button {
                                 showImport = true
                             } label: {
                                 Label("导入设置", systemImage: "square.and.arrow.down")
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .glassBackground(Color.b9xAccent.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+                                    .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                                     .foregroundStyle(.primary)
                             }
+                            .buttonStyle(.lumenPress)
                         }
                         Text("ZIP 格式备份以后再说，目前只支持 JSON 设置文件。")
                             .font(.caption)
@@ -243,7 +245,7 @@ struct LanguageView: View {
                                 }
                                 .padding(.vertical, 8)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.lumenPress)
                             if option != AppLanguage.allCases.last {
                                 Divider()
                             }
@@ -295,9 +297,10 @@ struct MediaBackgroundView: View {
                                 Label("选择图片", systemImage: "photo")
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
-                                    .glassBackground(Color.b9xAccent.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
+                                    .glassBackground(.soft, in: RoundedRectangle(cornerRadius: 12))
                                     .foregroundStyle(.primary)
                             }
+                            .buttonStyle(.lumenPress)
                             if appearance.hasCustomBackground {
                                 Button(role: .destructive) {
                                     appearance.clearBackgroundImage()
@@ -305,9 +308,10 @@ struct MediaBackgroundView: View {
                                     Text("清除")
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 10)
-                                        .glassBackground(Color.red.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                                        .glassBackground(.danger, in: RoundedRectangle(cornerRadius: 12))
                                         .foregroundStyle(.red)
                                 }
+                                .buttonStyle(.lumenPress)
                             }
                         }
                     }
@@ -320,10 +324,11 @@ struct MediaBackgroundView: View {
                                 .foregroundStyle(.primary)
                             Spacer()
                             Text("\(Int(appearance.mediaDimming * 100))%")
-                                .font(.subheadline.monospaced())
+                                .font(.subheadline)
+                                .monospacedDigit()
                                 .foregroundStyle(Color.b9xAccentLight)
                         }
-                        Slider(value: $appearance.mediaDimming, in: 0...0.8, step: 0.05)
+                        LumenSlider(value: $appearance.mediaDimming, in: 0...0.8, step: 0.05)
                             .tint(.b9xAccent)
                         Text("遮罩越深，背景图越暗、文字越清楚。")
                             .font(.caption)
