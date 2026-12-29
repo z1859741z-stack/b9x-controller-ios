@@ -204,7 +204,7 @@ enum IconAudit {
         "battery.75percent", "scope", "bolt",
         "person.crop.circle", "chevron.left.forwardslash.chevron.right", "doc.text",
         "info.circle", "paintpalette", "globe", "bell", "arrow.triangle.2.circlepath",
-        "slider.horizontal.3", "arrow.down.circle",
+        "slider.horizontal.3", "arrow.down.circle", "drop", "aqi.medium", "square",
         "bolt.circle.fill", "bolt.fill",
         "checkmark", "checkmark.circle.fill", "checkmark.seal.fill",
         "minus",

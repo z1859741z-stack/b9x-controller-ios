@@ -8,48 +8,34 @@ struct AppearanceView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("卡片材质")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        ForEach(CardMaterial.allCases, id: \.self) { material in
-                            Button {
-                                appearance.cardMaterial = material
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(material.title)
-                                            .font(.subheadline)
-                                            .foregroundStyle(.primary)
-                                        Text(material.subtitle)
-                                            .font(.caption)
-                                            .foregroundStyle(Color.b9xTextDim)
-                                    }
-                                    Spacer()
-                                    if appearance.cardMaterial == material {
-                                        Image(systemName: "checkmark")
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(Color.b9xAccentLight)
-                                    }
-                                }
-                                .padding(.vertical, 4)
-                            }
-                            .buttonStyle(.lumenPress)
-                            if material != CardMaterial.allCases.last {
-                                Divider()
+            VStack(alignment: .leading, spacing: 18) {
+                // Lumen 版式：分区标题在卡片外，材质用竖向导航列表（浅蓝高亮轨道滑动）。
+                LumenSectionHeader("卡片材质")
+                LumenPanel(padding: 14) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        LumenNavList(
+                            items: CardMaterial.allCases.map { material in
+                                LumenNavList<CardMaterial>.Item(value: material, symbol: Self.symbol(for: material), title: material.title)
+                            },
+                            selection: appearance.cardMaterial,
+                            onSelect: { appearance.cardMaterial = $0 }
+                        )
+                        Text(appearance.cardMaterial.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(Color.b9xTextDim)
+                            .padding(.horizontal, 14)
+                        Group {
+                            if !GlassSupport.isLiquidGlassAvailable {
+                                Text("当前系统使用兼容磨砂效果。")
+                                    .font(.caption)
+                                    .foregroundStyle(.yellow)
+                            } else if appearance.cardMaterial == .glass {
+                                Text("当前系统支持液态玻璃。")
+                                    .font(.caption)
+                                    .foregroundStyle(Color.b9xTextDim)
                             }
                         }
-                        if !GlassSupport.isLiquidGlassAvailable {
-                            Text("当前系统使用兼容磨砂效果。")
-                                .font(.caption)
-                                .foregroundStyle(.yellow)
-                        } else if appearance.cardMaterial == .glass {
-                            Text("当前系统支持液态玻璃。")
-                                .font(.caption)
-                                .foregroundStyle(Color.b9xTextDim)
-                        }
+                        .padding(.horizontal, 14)
                     }
                 }
 
@@ -131,11 +117,19 @@ struct AppearanceView: View {
                     .font(.caption)
                     .foregroundStyle(Color.b9xTextDim)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 22)
             .padding(.top, 16)
         }
-        .contentMargins(.bottom, 16, for: .scrollContent)
+        .contentMargins(.bottom, 24, for: .scrollContent)
         .navigationTitle("外观")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private static func symbol(for material: CardMaterial) -> String {
+        switch material {
+        case .glass: return "drop"
+        case .frosted: return "aqi.medium"
+        case .plain: return "square"
+        }
     }
 }
