@@ -225,12 +225,15 @@ struct HomeView: View {
                     LumenStatusChip(text: phaseText, color: phaseColor)
                 }
 
-                HStack(alignment: .center, spacing: 16) {
+                HStack(alignment: .center, spacing: 22) {
                     let primaryValue = connected ? Self.valueString(for: appearance.primaryMetric, state: state, controller: controller) : "--"
-                    LumenRing(progress: ringProgress, value: primaryValue, caption: ringCaption, diameter: 150, lineWidth: 12)
+                    LumenRing(progress: ringProgress, value: primaryValue, caption: ringCaption, diameter: 140, lineWidth: 11)
                     VStack(alignment: .leading, spacing: 10) {
+                        // 风扇图内部按 120pt 画，缩放到 64pt，避免压到左边的环。
                         CoolerImageView()
-                            .frame(width: 78, height: 78)
+                            .frame(width: 120, height: 120)
+                            .scaleEffect(64.0 / 120.0)
+                            .frame(width: 64, height: 64)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(appearance.secondaryMetric.title)
                                 .font(.system(size: 12, weight: .medium))
