@@ -1,0 +1,39 @@
+# 备用构建（GitHub macOS 机器排不上队时用）。与 .github/workflows/ios.yml 的 build 一致：未签名、Release、无巡游代码检查。
+workflows:
+  b9x-unsigned:
+    name: B9X unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 40
+    environment:
+      xcode: 26.6
+      vars:
+        BUILD_NO: "275"
+    scripts:
+      - name: Stamp commit
+        script: |
+          set -euo pipefail
+          xcodebuild -version
+          SHORT=$(git rev-parse --short HEAD)
+          /usr/libexec/PlistBuddy -c "Add :GIT_COMMIT string $SHORT" B9XController/Info.plist 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :GIT_COMMIT $SHORT" B9XController/Info.plist
+      - name: Build (no signing)
+        script: |
+          set -euo pipefail
+          xcodebuild -project B9XController.xcodeproj -scheme B9XController -sdk iphoneos -configuration Release \
+            CURRENT_PROJECT_VERSION=$BUILD_NO CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build | tail -n 80
+      - name: Package + checks
+        script: |
+          set -euo pipefail
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          rm -rf Payload && mkdir Payload && cp -r "$APP" Payload/
+          APPDIR=$(ls -d Payload/*.app | head -1)
+          EXE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APPDIR/Info.plist")
+          for pat in "巡游" "-UITour" "-UITapTest" "-UILabTest"; do
+            if LC_ALL=C grep -a -q -F -- "$pat" "$APPDIR/$EXE"; then echo "FAIL $pat"; exit 1; fi
+          done
+          SHORT=$(git rev-parse --short HEAD)
+          mkdir -p out && zip -qry "out/B9XController-$SHORT-unsigned.ipa" Payload
+          cd out && shasum -a 256 *.ipa | tee ipa.sha256
+    artifacts:
+      - out/*.ipa
+      - out/ipa.sha256
