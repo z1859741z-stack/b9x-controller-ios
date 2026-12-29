@@ -1,0 +1,100 @@
+name: iOS Build (alt runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: runner label
+        default: macos-15-intel
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          ls /Applications/ | grep -i xcode || true
+          latest=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "Using $latest"
+          if [ -n "$latest" ]; then sudo xcode-select -s "$latest" || true; fi
+          xcodebuild -version
+
+      - name: Stamp build number and commit
+        run: |
+          # 构建号 = 227 + workflow run number（接上旧版 0.8.143 (227)，只增不减；只在构建时改，不提交回仓库）；
+          # 短 commit 写进 Info.plist（GIT_COMMIT），系统信息页显示。
+          /usr/libexec/PlistBuddy -c "Add :GIT_COMMIT string ${GITHUB_SHA:0:7}" B9XController/Info.plist 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :GIT_COMMIT ${GITHUB_SHA:0:7}" B9XController/Info.plist
+          /usr/libexec/PlistBuddy -c "Print :GIT_COMMIT" B9XController/Info.plist
+
+      - name: Build (no signing)
+        run: |
+          xcodebuild -project B9XController.xcodeproj \
+            -scheme B9XController \
+            -sdk iphoneos \
+            -configuration Release \
+            CURRENT_PROJECT_VERSION=276 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build
+
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "App: $APP"
+          test -n "$APP"
+          rm -rf Payload B9XController-unsigned.ipa
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -r B9XController-unsigned.ipa Payload
+
+      - name: Check release IPA has no CI tour code
+        run: |
+          # Release 包里不许出现巡游/CI 测试代码（都在 #if DEBUG 里）。
+          APPDIR=$(ls -d Payload/*.app | head -1)
+          EXE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APPDIR/Info.plist")
+          BIN="$APPDIR/$EXE"
+          echo "binary: $BIN"
+          test -f "$BIN"
+          found=0
+          for pat in "巡游" "-UITour" "-UITapTest" "-UILabTest"; do
+            if LC_ALL=C grep -a -q -F -- "$pat" "$BIN"; then
+              echo "FAIL: found '$pat' in release binary"; found=1
+            else
+              echo "ok: '$pat' not in release binary"
+            fi
+          done
+          test $found -eq 0
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APPDIR/Info.plist")
+          echo "CFBundleVersion = $BUILD"
+          test "$BUILD" -ge 228
+          shasum -a 256 B9XController-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: B9XController-unsigned-ipa
+          path: B9XController-unsigned.ipa
+
+      - name: Publish IPA to release (latest-build)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          cp B9XController-unsigned.ipa "B9XController-$SHORT-unsigned.ipa"
+          gh release view latest-build >/dev/null 2>&1 || gh release create latest-build --title "Latest build" --notes "CI 自动构建的未签名 IPA" --prerelease
+          gh release upload latest-build B9XController-unsigned.ipa "B9XController-$SHORT-unsigned.ipa" --clobber
+          # 只留最新一个带 commit 的 IPA 和固定名 B9XController-unsigned.ipa，旧的删掉。
+          gh release view latest-build --json assets -q '.assets[].name' | while read -r name; do
+            if [ "$name" != "B9XController-unsigned.ipa" ] && [ "$name" != "B9XController-$SHORT-unsigned.ipa" ]; then
+              echo "delete old asset: $name"
+              gh release delete-asset latest-build "$name" -y
+            fi
+          done
+          gh release view latest-build --json assets -q '.assets[].name'
+
