@@ -240,7 +240,8 @@ struct LanguageView: View {
                                     Spacer()
                                     if appearance.language == option {
                                         Image(systemName: "checkmark")
-                                            .foregroundStyle(Color.b9xAccentLight)
+                                        .font(.system(size: 15, weight: .semibold))
+                                        .foregroundStyle(Color.b9xAccentLight)
                                     }
                                 }
                                 .padding(.vertical, 8)

@@ -270,8 +270,7 @@ struct MusicView: View {
                 GlassCard {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Image(systemName: "waveform")
-                                .foregroundStyle(Color.b9xAccentLight)
+                            LumenIconBadge("waveform")
                             Text(engine.isRunning ? "律动进行中" : "未开始")
                                 .font(.headline)
                                 .foregroundStyle(.primary)

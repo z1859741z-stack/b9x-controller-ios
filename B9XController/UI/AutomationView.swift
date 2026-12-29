@@ -23,9 +23,10 @@ struct AutomationView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
+            VStack(spacing: 20) {
                 Text("场景联动")
-                    .font(.largeTitle.bold())
+                    .font(.system(size: 32, weight: .bold))
+                    .tracking(-0.5)
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -38,10 +39,10 @@ struct AutomationView: View {
                 batteryCard
                 overrideCard
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 22)
             .padding(.top, 16)
         }
-        .contentMargins(.bottom, 16, for: .scrollContent)
+        .contentMargins(.bottom, 24, for: .scrollContent)
         .topScrollEdgeEffect()
         .sheet(item: $editingScene) { scene in
             NavigationStack {
@@ -68,9 +69,8 @@ struct AutomationView: View {
     private var standbyCard: some View {
         GlassCard {
             VStack(spacing: 12) {
-                HStack {
-                    Image(systemName: "snowflake")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("snowflake")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("超频体验")
                             .font(.headline)
@@ -83,8 +83,7 @@ struct AutomationView: View {
                     Toggle("", isOn: $controller.automationStandby)
                         .labelsHidden()
                 }
-                Divider()
-                HStack {
+                HStack(spacing: 10) {
                     statusColumn("电池", controller.batteryLevel >= 0 ? "\(controller.batteryLevel)%" : "--")
                     statusColumn("充电", controller.batteryCharging ? "是" : "否")
                     statusColumn("前台", "--")
@@ -98,25 +97,16 @@ struct AutomationView: View {
         }
     }
 
+    /// Lumen 数值方块（稿里倒计时 02 : 14 : 32 的构图）。
     private func statusColumn(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(Color.b9xTextDim)
-            Text(value)
-                .font(.headline)
-                .lumenNumeric(value)
-                .foregroundStyle(.primary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        LumenMetricTile(title: title, value: value)
     }
 
     private var chargeCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "bolt.fill")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("bolt.fill")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("充电随动")
                             .font(.headline)
@@ -152,9 +142,8 @@ struct AutomationView: View {
     private var gameCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "gamecontroller.fill")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("gamecontroller.fill")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("游戏联动")
                             .font(.headline)
@@ -184,9 +173,8 @@ struct AutomationView: View {
     private var batteryCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "thermometer")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("thermometer")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("电池智能稳温")
                             .font(.headline)
@@ -251,9 +239,8 @@ struct AutomationView: View {
     private var scenesCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "square.stack.3d.up.fill")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("square.stack.3d.up.fill")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("场景")
                             .font(.headline)
@@ -396,9 +383,8 @@ struct AutomationView: View {
     private var chargingRuleCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "bolt.circle.fill")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("bolt.circle.fill")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("充电随动规则")
                             .font(.headline)
@@ -535,9 +521,8 @@ struct AutomationView: View {
     private var timedShutdownCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Image(systemName: "timer")
-                        .foregroundStyle(Color.b9xAccentLight)
+                HStack(spacing: 14) {
+                    LumenIconBadge("timer")
                     VStack(alignment: .leading, spacing: 2) {
                         Text("定时关机")
                             .font(.headline)

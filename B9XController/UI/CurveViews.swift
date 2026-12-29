@@ -65,8 +65,7 @@ struct RedMagicCurveView: View {
                     GlassCard {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
-                                Image(systemName: "info.circle.fill")
-                                    .foregroundStyle(Color.b9xAccentLight)
+                                LumenIconBadge("info.circle.fill")
                                 Text("红魔设备专属")
                                     .font(.headline)
                                     .foregroundStyle(.primary)

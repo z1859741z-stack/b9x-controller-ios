@@ -120,6 +120,11 @@ struct ContentView: View {
             if !appeared {
                 appeared = true
                 tab = Tab(rawValue: appearance.defaultTab) ?? .home
+                #if DEBUG
+                if tour.isTouring, tour.fixedStep != nil {
+                    tab = Self.tourTab(for: tour.step)
+                }
+                #endif
                 if appearance.startupAnimationEnabled && !tour.isTouring {
                     showStartup = true
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
@@ -134,16 +139,21 @@ struct ContentView: View {
         .onChange(of: tour.step) { _, step in
             guard tour.isTouring else { return }
             withAnimation(.interactiveSpring(response: 0.3, dampingFraction: 0.8)) {
-                switch step {
-                case 6: tab = .automation
-                case 7, 8, 10, 11, 12, 13, 14: tab = .my
-                default: tab = .home
-                }
+                tab = Self.tourTab(for: step)
             }
         }
         // 点按测试：把当前 tab 同步给 harness，校验点按后是否真的切过去了。
         .onChange(of: tab) { _, newValue in
             tapTest.currentTab = newValue.rawValue
+        }
+    }
+
+    /// 巡游步数 → tab（0–5 首页、6 自动化、7–8 我的、9 回首页、10–14 我的、15 首页设备功能页）。
+    static func tourTab(for step: Int) -> Tab {
+        switch step {
+        case 6: return .automation
+        case 7, 8, 10, 11, 12, 13, 14: return .my
+        default: return .home
         }
     }
 
@@ -189,6 +199,12 @@ struct ContentView: View {
 enum IconAudit {
     static let allSymbols: [String] = [
         "antenna.radiowaves.left.and.right",
+        "sparkles", "gauge.with.dots.needle.67percent",
+        "point.bottomleft.forward.to.point.topright.scurvepath",
+        "battery.75percent", "scope", "bolt",
+        "person.crop.circle", "chevron.left.forwardslash.chevron.right", "doc.text",
+        "info.circle", "paintpalette", "globe", "bell", "arrow.triangle.2.circlepath",
+        "slider.horizontal.3", "arrow.down.circle",
         "bolt.circle.fill", "bolt.fill",
         "checkmark", "checkmark.circle.fill", "checkmark.seal.fill",
         "minus",

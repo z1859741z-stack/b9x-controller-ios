@@ -174,7 +174,7 @@ jobs:
           for name in home-smart manual free battery target overclock automation my legal back-home bottom lab-risk lab my-mid appearance features; do
             xcrun simctl terminate "$SIM" com.enginecore.plus 2>/dev/null || true
             xcrun simctl launch "$SIM" com.enginecore.plus -UITour -UITourStep $i
-            sleep 4
+            sleep 6
             if [ "$i" = "0" ]; then
               shot "sim-screenshots/01-$name.png"
             else

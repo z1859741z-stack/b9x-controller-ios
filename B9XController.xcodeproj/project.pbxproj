@@ -243,6 +243,7 @@
 				3762B39749E0505CA260CD84 /* PetViews.swift in Sources */,
 				45D40E2B3F4D5B4CBBAA4ED9 /* SettingsView.swift in Sources */,
 				DB95E86F996452C09DA5C72B /* TourDriver.swift in Sources */,
+				A1B2C3D4E5F6A7B8C9D0E1F2 /* LumenKit.swift in Sources */,
 				923EE71463A4921AC4ADC56A /* LabView.swift in Sources */,
 				E838BBCE9BD3B592BBD97B0C /* LabTestDriver.swift in Sources */
 			);
@@ -318,6 +319,7 @@
 				BE7B85DAF0D659EFAA16CA5E /* PetViews.swift */,
 				D023E1C929475F29AA6CC114 /* SettingsView.swift */,
 				F1B22190526F5A5CBB4E9486 /* TourDriver.swift */,
+				F2E1D0C9B8A7F6E5D4C3B2A1 /* LumenKit.swift */,
 				B59F8BA364C373FA3DCFCB7A /* LabView.swift */,
 				8DE95B6BB0246DD69343BDA0 /* LabTestDriver.swift */
 			);
@@ -778,6 +780,10 @@
 			path = FirmwareImage.swift;
 			sourceTree = "<group>";
 		};
+		A1B2C3D4E5F6A7B8C9D0E1F2 /* LumenKit.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F2E1D0C9B8A7F6E5D4C3B2A1 /* LumenKit.swift */;
+		};
 		DB95E86F996452C09DA5C72B /* TourDriver.swift in Sources */ = {
 			isa = PBXBuildFile;
 			fileRef = F1B22190526F5A5CBB4E9486 /* TourDriver.swift */;
@@ -830,6 +836,12 @@
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = LCDView.swift;
+			sourceTree = "<group>";
+		};
+		F2E1D0C9B8A7F6E5D4C3B2A1 /* LumenKit.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = LumenKit.swift;
 			sourceTree = "<group>";
 		};
 		F1B22190526F5A5CBB4E9486 /* TourDriver.swift */ = {

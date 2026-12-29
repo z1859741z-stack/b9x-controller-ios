@@ -21,28 +21,29 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 18) {
                     topRow
                     noticeBanners
-                    // 未连接时温度卡和参数卡全是 "--"，没信息量：收成一张连接卡片，
-                    // 连上后再展开两张卡。模式和快捷控制保持原样（仍可进页面）。
+                    // Lumen 版式：一张设备主卡（环形读数 + 风扇 + 数值方块）始终在顶部；
+                    // 未连接时主卡里显示连接按钮，读数一律 "--"（不编造）。
+                    heroCard
                     if connected {
-                        heroCard
                         metricsCard
-                    } else {
-                        connectPromptCard
                     }
 
-                    HStack {
-                        Text("散热模式")
-                            .font(.title3.bold())
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        NavigationLink("更多 ›") {
+                    LumenSectionHeader("散热模式") {
+                        NavigationLink {
                             DeviceFeaturesView()
+                        } label: {
+                            HStack(spacing: 3) {
+                                Text("更多")
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Color.b9xAccentLight)
                         }
-                        .font(.subheadline)
-                        .foregroundStyle(Color.b9xAccentLight)
+                        .buttonStyle(.lumenPress)
                     }
 
                     ModeGridView()
@@ -59,10 +60,10 @@ struct HomeView: View {
                     }
                     #endif
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 22)
                 .padding(.top, 8)
             }
-            .contentMargins(.bottom, 16, for: .scrollContent)
+            .contentMargins(.bottom, 24, for: .scrollContent)
             .topScrollEdgeEffect()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
@@ -116,7 +117,8 @@ struct HomeView: View {
             } label: {
                 HStack(spacing: 4) {
                     Text("B9X")
-                        .font(.title2.bold())
+                        .font(.system(size: 28, weight: .bold))
+                        .tracking(-0.5)
                         .foregroundStyle(.primary)
                     Image(systemName: "chevron.right")
                         .font(.caption)
@@ -124,12 +126,7 @@ struct HomeView: View {
                 }
             }
             .buttonStyle(.lumenPress)
-            Circle()
-                .fill(phaseColor)
-                .frame(width: 8, height: 8)
-            Text(phaseText)
-                .font(.subheadline)
-                .foregroundStyle(Color.b9xTextDim)
+            LumenStatusChip(text: phaseText, color: phaseColor)
             Spacer()
             Text("连接")
                 .font(.subheadline)
@@ -186,37 +183,6 @@ struct HomeView: View {
         }
     }
 
-    // ------------------------------------------------------------ 未连接提示卡
-    //
-    // 未连接时替代温度卡 + 参数卡：整张卡可点，点按逻辑和顶部“连接”开关一致
-    // （有上次设备就自动连，没有就打开连接页）。
-
-    private var connectPromptCard: some View {
-        GlassCard {
-            Button(action: connectTapped) {
-                HStack(spacing: 12) {
-                    // 蓝牙图标用自带符号：SF Symbols 里没有 "bluetooth"，用它会显示空白；
-                    // "antenna.radiowaves.left.and.right" 是现成的无线信号符号。
-                    Image(systemName: "antenna.radiowaves.left.and.right")
-                        .font(.title2)
-                        .foregroundStyle(Color.b9xAccentLight)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("点此连接 B9X")
-                            .font(.headline)
-                            .foregroundStyle(.primary)
-                        Text("连接后显示冷板温度、转速和运行参数")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.b9xTextDim)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(Color.b9xTextDim)
-                }
-            }
-            .buttonStyle(.lumenPress)
-        }
-    }
-
     private func connectTapped() {
         if controller.demoMode { return }
         if controller.ble.hasLastDevice() {
@@ -226,97 +192,140 @@ struct HomeView: View {
         }
     }
 
-    // ------------------------------------------------------------ 主参数
+    // ------------------------------------------------------------ 设备主卡（Lumen：环形读数 + 风扇 + 数值方块）
+
+    /// 环形进度：主参数是百分比类（制冷 / 风扇输出）时用它本身；
+    /// 否则用制冷输出（设备上报的 coldPercent）。未连接时不画进度。
+    private var ringProgress: Double? {
+        guard connected else { return nil }
+        switch appearance.primaryMetric {
+        case .fanOutput: return Double(state.windPercent) / 100
+        default: return Double(state.coldPercent) / 100
+        }
+    }
+
+    private var ringCaption: String {
+        appearance.primaryMetric.title
+    }
+
+    /// 主卡下方三格数值方块：取显示列表里前三项（去掉已在环里和右侧显示的两项）。
+    private var tileMetrics: [HomeMetric] {
+        Array(gridMetrics.prefix(3))
+    }
 
     private var heroCard: some View {
-        GlassCard {
-            VStack(spacing: 0) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(appearance.primaryMetric.title)
-                            .font(.subheadline)
-                            .foregroundStyle(Color.b9xTextDim)
-                        // 主数值：等宽数字 + 数字滚动（只做显示，数值照设备上报）。
-                        let primaryValue = connected ? Self.valueString(for: appearance.primaryMetric, state: state, controller: controller) : "--"
-                        Text(primaryValue)
-                            .font(.system(size: 44, weight: .bold))
-                            .tracking(-1)
-                            .lumenNumeric(primaryValue)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                        let secondaryLine = "\(appearance.secondaryMetric.title) \(connected ? Self.valueString(for: appearance.secondaryMetric, state: state, controller: controller) : "--")"
-                        Text(secondaryLine)
-                            .font(.subheadline)
-                            .lumenNumeric(secondaryLine)
-                            .foregroundStyle(Color.b9xTextDim)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    Spacer()
-                    CoolerImageView()
-                        .frame(width: 120, height: 120)
-                }
-                Divider()
-                    .padding(.vertical, 10)
-                HStack {
+        LumenPanel(padding: 20) {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 8) {
                     Text(state.deviceName)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.b9xTextDim)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
                     Spacer()
-                    Text(phaseText)
-                        .font(.subheadline)
-                        .foregroundStyle(phaseColor)
+                    LumenStatusChip(text: phaseText, color: phaseColor)
+                }
+
+                HStack(alignment: .center, spacing: 16) {
+                    let primaryValue = connected ? Self.valueString(for: appearance.primaryMetric, state: state, controller: controller) : "--"
+                    LumenRing(progress: ringProgress, value: primaryValue, caption: ringCaption, diameter: 150, lineWidth: 12)
+                    VStack(alignment: .leading, spacing: 10) {
+                        CoolerImageView()
+                            .frame(width: 78, height: 78)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(appearance.secondaryMetric.title)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Color.b9xTextDim)
+                            let secondaryValue = connected ? Self.valueString(for: appearance.secondaryMetric, state: state, controller: controller) : "--"
+                            Text(secondaryValue)
+                                .font(.system(size: 22, weight: .bold))
+                                .monospacedDigit()
+                                .lumenNumeric(secondaryValue)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                if connected {
+                    if !tileMetrics.isEmpty {
+                        HStack(spacing: 10) {
+                            ForEach(tileMetrics) { metric in
+                                LumenMetricTile(
+                                    title: metric.displayTitle,
+                                    value: Self.valueString(for: metric, state: state, controller: controller)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // 未连接：主卡里直接给连接按钮（逻辑同顶部“连接”开关）。
+                    Button(action: connectTapped) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "antenna.radiowaves.left.and.right")
+                                .font(.system(size: 16, weight: .regular))
+                            Text("点此连接 B9X")
+                                .font(.system(size: 16, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .glassBackground(.prominent, in: Capsule())
+                    }
+                    .buttonStyle(.lumenPress)
+                    Text("连接后显示冷板温度、转速和运行参数")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.b9xTextDim)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             }
         }
     }
 
-    // ------------------------------------------------------------ 参数格
+    // ------------------------------------------------------------ 参数清单
 
-    /// 显示列表里的参数（主参数与辅助参数已在上方大字区出现，这里不再重复）。
+    /// 显示列表里的参数（主参数与辅助参数已在上方主卡出现，这里不再重复）。
     private var gridMetrics: [HomeMetric] {
         appearance.visibleMetrics.filter { $0 != appearance.primaryMetric && $0 != appearance.secondaryMetric }
     }
 
+    /// 方块里放了前三项，清单里放其余项。
+    private var listMetrics: [HomeMetric] {
+        Array(gridMetrics.dropFirst(3))
+    }
+
     private var metricsCard: some View {
-        GlassCard {
-            VStack(spacing: 12) {
-                HStack {
-                    Text("参数")
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    Button("自选参数") { showMetricPicker = true }
-                        .buttonStyle(.lumenPill)
-                        .controlSize(.small)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.b9xAccentLight)
-                }
-                if gridMetrics.isEmpty {
-                    Text("主参数与辅助参数已在上方显示，去“自选参数”里再挑几项。")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.b9xTextDim)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    LazyVGrid(
-                        columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
-                        spacing: 12
-                    ) {
-                        ForEach(gridMetrics) { metric in
-                            dataCell(
-                                metric.displayTitle,
-                                connected ? Self.valueString(for: metric, state: state, controller: controller) : "--"
-                            )
+        VStack(alignment: .leading, spacing: 10) {
+            LumenSectionHeader("参数") {
+                Button("自选参数") { showMetricPicker = true }
+                    .buttonStyle(.lumenPill)
+                    .controlSize(.small)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.b9xAccentLight)
+            }
+            LumenPanel(padding: 20) {
+                VStack(alignment: .leading, spacing: 14) {
+                    // 稿里 “Uploading photos 71%” 进度行：制冷输出 / 风扇输出（设备上报百分比）。
+                    LumenProgressRow(title: HomeMetric.coolingOutput.title, value: "\(state.coldPercent)%", fraction: Double(state.coldPercent) / 100)
+                    LumenProgressRow(title: HomeMetric.fanOutput.title, value: "\(state.windPercent)%", fraction: Double(state.windPercent) / 100)
+                    let rows = listMetrics.filter { $0 != .coolingOutput && $0 != .fanOutput }
+                    if !rows.isEmpty {
+                        Rectangle().fill(Lumen.hairline).frame(height: 1)
+                        VStack(spacing: 4) {
+                            ForEach(rows) { metric in
+                                LumenValueRow(
+                                    title: metric.displayTitle,
+                                    value: Self.valueString(for: metric, state: state, controller: controller)
+                                )
+                            }
                         }
                     }
-                }
-                if appearance.visibleMetrics.contains(where: { $0.isUnavailable }) {
-                    Text("功率、供电读数：设备未上报，暂显示 —。")
-                        .font(.caption)
-                        .foregroundStyle(Color.b9xTextDim)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if appearance.visibleMetrics.contains(where: { $0.isUnavailable }) {
+                        Text("功率、供电读数：设备未上报，暂显示 —。")
+                            .font(.caption)
+                            .foregroundStyle(Color.b9xTextDim)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
             }
         }
@@ -338,45 +347,49 @@ struct HomeView: View {
 
     // ------------------------------------------------------------ 快捷控制
 
+    /// Lumen 控制中心：一张卡里三个圆钮（开启时蓝色实心），点进对应页面。
     private var quickControls: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("快捷控制")
-                .font(.title3.bold())
-                .foregroundStyle(.primary)
-            HStack(spacing: 12) {
-                NavigationLink {
-                    LEDView()
-                } label: {
-                    quickCard(
-                        icon: "lightbulb",
-                        title: "灯光",
-                        subtitle: connected
-                            ? (state.lightOn ? (B9XProtocol.ledTypes[state.ledType] ?? "开启") : "关闭")
-                            : "--"
-                    )
+        VStack(alignment: .leading, spacing: 10) {
+            LumenSectionHeader("快捷控制")
+            LumenPanel(padding: 20) {
+                HStack(alignment: .top, spacing: 8) {
+                    NavigationLink {
+                        LEDView()
+                    } label: {
+                        LumenControlTile(
+                            symbol: "lightbulb",
+                            title: "灯光",
+                            subtitle: connected
+                                ? (state.lightOn ? (B9XProtocol.ledTypes[state.ledType] ?? "开启") : "关闭")
+                                : "--",
+                            active: connected && state.lightOn
+                        )
+                    }
+                    NavigationLink {
+                        ProtectionView()
+                    } label: {
+                        LumenControlTile(
+                            symbol: "shield",
+                            title: "保护机制",
+                            subtitle: connected ? protectionSubtitle : "--",
+                            active: connected && (state.coldProtectionEnabled || state.hotProtectionEnabled)
+                        )
+                    }
+                    NavigationLink {
+                        TimerView()
+                    } label: {
+                        LumenControlTile(
+                            symbol: "timer",
+                            title: "定时关机",
+                            subtitle: connected
+                                ? (state.timedShutdownRunning ? "剩余 \(remainingMinutes) 分钟" : "未开启")
+                                : "--",
+                            active: connected && state.timedShutdownRunning
+                        )
+                    }
                 }
-                NavigationLink {
-                    ProtectionView()
-                } label: {
-                    quickCard(
-                        icon: "shield",
-                        title: "保护机制",
-                        subtitle: connected ? protectionSubtitle : "--"
-                    )
-                }
-                NavigationLink {
-                    TimerView()
-                } label: {
-                    quickCard(
-                        icon: "timer",
-                        title: "定时关机",
-                        subtitle: connected
-                            ? (state.timedShutdownRunning ? "剩余 \(remainingMinutes) 分钟" : "未开启")
-                            : "--"
-                    )
-                }
+                .buttonStyle(.lumenPress)
             }
-            .buttonStyle(.lumenPress)
         }
     }
 
@@ -395,25 +408,6 @@ struct HomeView: View {
             return state.timeCountdown
         }
         return (state.timeCountdown + 59) / 60
-    }
-
-    private func quickCard(icon: String, title: String, subtitle: String) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundStyle(Color.b9xAccentLight)
-            Text(title)
-                .font(.subheadline.bold())
-                .foregroundStyle(.primary)
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(Color.b9xTextDim)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .glassBackground(.card, in: RoundedRectangle(cornerRadius: 21, style: .continuous))
     }
 
     // ------------------------------------------------------------ 参数取值

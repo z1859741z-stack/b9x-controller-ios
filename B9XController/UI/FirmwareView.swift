@@ -221,7 +221,8 @@ struct FirmwareView: View {
                             }
                             Spacer()
                             if selectedImage?.id == image.id {
-                                Image(systemName: "checkmark.circle.fill")
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(Color.b9xAccentLight)
                             }
                         }

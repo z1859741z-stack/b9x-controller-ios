@@ -23,6 +23,14 @@ final class TourDriver: ObservableObject {
 
     @Published private(set) var step = 0
 
+    private init() {
+        // 固定步数：一启动就把步数定好，各页 onAppear 直接读到（不靠 0.6 秒后的 onChange，
+        // 之前自动化 / 实验室截图有时停在第 0 步就是这个原因）。
+        #if DEBUG
+        if let n = fixedStep { step = n }
+        #endif
+    }
+
     var isTouring: Bool {
         #if DEBUG
         CommandLine.arguments.contains("-UITour")
@@ -50,11 +58,8 @@ final class TourDriver: ObservableObject {
     func start() {
         guard isTouring, !started else { return }
         started = true
-        if let n = fixedStep {
-            // 等页面挂载完再设步数，各页的 onChange 才能收到变化。
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                self?.step = n
-            }
+        if fixedStep != nil {
+            // 步数已在 init 里定好；各页 onAppear 按步数导航。
         } else {
             scheduleNext()
         }

@@ -29,13 +29,12 @@ struct MoreView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 20) {
                         appCard
                         aboutCard
                         settingsCard
                         deviceCard
                             .id("tour-mid")
-                        dataCard
                         demoCard
                             .id("tour-bottom")
                         // 巡游（CI 截图）专用隐藏入口：第 8 步自动打开法律页。
@@ -52,10 +51,10 @@ struct MoreView: View {
                         }
                         #endif
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 22)
                     .padding(.top, 16)
                 }
-                .contentMargins(.bottom, 16, for: .scrollContent)
+                .contentMargins(.bottom, 24, for: .scrollContent)
                 .topScrollEdgeEffect()
                 .navigationTitle("我的")
                 .navigationBarTitleDisplayMode(.inline)
@@ -131,59 +130,74 @@ struct MoreView: View {
 
     // ------------------------------------------------------------ 应用卡
 
+    /// Lumen 版式：横向资料卡（图标 + 名称 / 版本，稿里 Cloud space 卡的构图），
+    /// 下面两行：检查更新（右侧版本号）与启动时检查更新开关。
     private var appCard: some View {
-        GlassCard {
-            VStack(spacing: 12) {
-                Image("BearLogo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 84, height: 84)
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-                Text("引擎核心 Plus")
-                    .font(.title3.bold())
-                    .foregroundStyle(.primary)
-                Text("版本 \(AppInfo.versionString)")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.b9xTextDim)
-                    // 实验室隐藏入口：2 秒内连点 5 次版本号。
-                    .onTapGesture {
-                        let now = Date()
-                        labTapCount = now.timeIntervalSince(lastLabTapAt) < 2 ? labTapCount + 1 : 1
-                        lastLabTapAt = now
-                        if labTapCount >= 5 {
-                            labTapCount = 0
-                            showLabRisk = true
-                        }
-                    }
-                Divider()
-                Button {
-                    Task {
-                        if let info = await controller.checkForUpdate() {
-                            updateMessage = "发现新版 \(info.version)\n\(info.notes)"
-                            updateURL = info.url
-                        } else {
-                            updateMessage = "已是最新版本。"
-                            updateURL = nil
-                        }
-                        showUpdateAlert = true
-                    }
-                } label: {
-                    HStack {
-                        Text("检查更新")
-                            .font(.subheadline)
+        LumenPanel(padding: 20) {
+            VStack(spacing: 14) {
+                HStack(spacing: 16) {
+                    Image("BearLogo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 68, height: 68)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .shadow(color: Lumen.shadowWide, radius: 8, x: 0, y: 5)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("引擎核心 Plus")
+                            .font(.system(size: 21, weight: .bold))
                             .foregroundStyle(.primary)
-                        Spacer()
-                        Text(AppInfo.shortVersion)
-                            .font(.subheadline.monospaced())
+                        Text("版本 \(AppInfo.versionString)")
+                            .font(.system(size: 14))
+                            .monospacedDigit()
                             .foregroundStyle(Color.b9xTextDim)
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundStyle(Color.b9xTextDim)
+                            // 实验室隐藏入口：2 秒内连点 5 次版本号。
+                            .onTapGesture {
+                                let now = Date()
+                                labTapCount = now.timeIntervalSince(lastLabTapAt) < 2 ? labTapCount + 1 : 1
+                                lastLabTapAt = now
+                                if labTapCount >= 5 {
+                                    labTapCount = 0
+                                    showLabRisk = true
+                                }
+                            }
                     }
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.lumenPress)
+                HStack(spacing: 10) {
+                    Button {
+                        Task {
+                            if let info = await controller.checkForUpdate() {
+                                updateMessage = "发现新版 \(info.version)\n\(info.notes)"
+                                updateURL = info.url
+                            } else {
+                                updateMessage = "已是最新版本。"
+                                updateURL = nil
+                            }
+                            showUpdateAlert = true
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.down.circle")
+                                .font(.system(size: 15, weight: .regular))
+                            Text("检查更新")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .glassBackground(.prominent, in: Capsule())
+                    }
+                    .buttonStyle(.lumenPress)
+                    Text(AppInfo.shortVersion)
+                        .font(.system(size: 14, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.b9xTextDim)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(Capsule().fill(Lumen.chip))
+                }
+                Rectangle().fill(Lumen.hairline).frame(height: 1)
                 Toggle("启动时检查更新", isOn: $appearance.checkUpdateOnLaunch)
-                    .font(.subheadline)
+                    .font(.system(size: 15))
                     .foregroundStyle(.primary)
             }
         }
@@ -192,17 +206,17 @@ struct MoreView: View {
     // ------------------------------------------------------------ 关于区
 
     private var aboutCard: some View {
-        GlassCard {
+        LumenPanel(padding: 14) {
             VStack(spacing: 0) {
-                menuRow("关于作者", "引擎核心 Plus 团队") {
+                menuRow("person.crop.circle", "关于作者", "引擎核心 Plus 团队") {
                     AuthorView()
                 }
-                Divider()
-                menuRow("开源与许可", "代码与框架来源") {
+                menuDivider
+                menuRow("chevron.left.forwardslash.chevron.right", "开源与许可", "代码与框架来源") {
                     LicensesView()
                 }
-                Divider()
-                menuRow("用户协议与免责声明", "33 条 · 可重新阅读") {
+                menuDivider
+                menuRow("doc.text", "用户协议与免责声明", "33 条 · 可重新阅读") {
                     LegalDocumentView(readOnly: true)
                 }
             }
@@ -212,29 +226,29 @@ struct MoreView: View {
     // ------------------------------------------------------------ 设置区
 
     private var settingsCard: some View {
-        GlassCard {
+        LumenPanel(padding: 14) {
             VStack(spacing: 0) {
-                menuRow("系统信息", "软件版本 · 系统版本 · 最低支持 iOS \(AppInfo.minimumOSVersion)") {
+                menuRow("info.circle", "系统信息", "软件版本 · 系统版本 · 最低支持 iOS \(AppInfo.minimumOSVersion)") {
                     SystemInfoView()
                 }
-                Divider()
-                menuRow("外观", "液态玻璃 · 透明度 · 动画 · 默认页面") {
+                menuDivider
+                menuRow("paintpalette", "外观", "液态玻璃 · 透明度 · 动画 · 默认页面") {
                     AppearanceView()
                 }
-                Divider()
-                menuRow("语言", appearance.language.title) {
+                menuDivider
+                menuRow("globe", "语言", appearance.language.title) {
                     LanguageView()
                 }
-                Divider()
-                menuRow("媒体背景", appearance.hasCustomBackground ? "已设置背景图" : "选图 · 遮罩") {
+                menuDivider
+                menuRow("photo", "媒体背景", appearance.hasCustomBackground ? "已设置背景图" : "选图 · 遮罩") {
                     MediaBackgroundView()
                 }
-                Divider()
-                menuRow("通知与实时活动", "断连通知 · 锁屏实时活动") {
+                menuDivider
+                menuRow("bell", "通知与实时活动", "断连通知 · 锁屏实时活动") {
                     NotificationSettingsView()
                 }
-                Divider()
-                menuRow("备份恢复", "设置 JSON 导出 / 导入") {
+                menuDivider
+                menuRow("arrow.triangle.2.circlepath", "备份恢复", "设置 JSON 导出 / 导入") {
                     BackupRestoreView()
                 }
             }
@@ -244,23 +258,25 @@ struct MoreView: View {
     // ------------------------------------------------------------ 设备与数据
 
     private var deviceCard: some View {
-        GlassCard {
+        LumenPanel(padding: 14) {
             VStack(spacing: 0) {
-                menuRow("设备与连接", connectionSubtitle) {
+                menuRow("antenna.radiowaves.left.and.right", "设备与连接", connectionSubtitle) {
                     ConnectView()
+                }
+                menuDivider
+                menuRow("slider.horizontal.3", "数据与高级", "刷新 · 运行日志 · 诊断") {
+                    DataAdvancedView()
                 }
             }
         }
     }
 
-    private var dataCard: some View {
-        GlassCard {
-            VStack(spacing: 0) {
-                menuRow("数据与高级", "刷新 · 运行日志 · 诊断") {
-                    DataAdvancedView()
-                }
-            }
-        }
+    /// 菜单分隔线：从图标右侧开始（Lumen 菜单里的细分隔）。
+    private var menuDivider: some View {
+        Rectangle()
+            .fill(Lumen.hairline)
+            .frame(height: 1)
+            .padding(.leading, 48)
     }
 
     private var connectionSubtitle: String {
@@ -274,6 +290,7 @@ struct MoreView: View {
     }
 
     private func menuRow<Destination: View>(
+        _ symbol: String,
         _ title: String,
         _ subtitle: String,
         @ViewBuilder destination: () -> Destination
@@ -281,21 +298,7 @@ struct MoreView: View {
         NavigationLink {
             destination()
         } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.b9xTextDim)
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(Color.b9xTextDim)
-            }
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+            LumenMenuRow(symbol: symbol, title: title, subtitle: subtitle)
         }
         // Lumen：标题用正文墨色（自动样式会把 .primary 染成强调蓝），按下轻压。
         .buttonStyle(.lumenPress)

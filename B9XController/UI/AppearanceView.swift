@@ -29,8 +29,9 @@ struct AppearanceView: View {
                                     }
                                     Spacer()
                                     if appearance.cardMaterial == material {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(Color.b9xAccentLight)
+                                        Image(systemName: "checkmark")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Color.b9xAccentLight)
                                     }
                                 }
                                 .padding(.vertical, 4)

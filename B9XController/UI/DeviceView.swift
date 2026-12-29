@@ -187,69 +187,74 @@ struct ModeGridView: View {
         }
     }
 
+    private static func symbol(for mode: DeviceMode) -> String {
+        switch mode {
+        case .smart: return "sparkles"
+        case .manual: return "gauge.with.dots.needle.67percent"
+        case .free: return "point.bottomleft.forward.to.point.topright.scurvepath"
+        case .battery: return "battery.75percent"
+        case .target: return "scope"
+        case .overclock: return "bolt"
+        }
+    }
+
+    /// Lumen 版式：上方“当前模式”标题区（模式名滚动替换 + 说明），
+    /// 中间竖向导航列表（一条浅蓝高亮轨道在六个模式间滑动），
+    /// 下方一块灰底子区放当前模式的专属控制（档位分段 / 目标调整 / 曲线编辑）。
     var body: some View {
-        GlassCard {
+        LumenPanel(padding: 14) {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(Color.b9xAccentLight)
-                        .frame(width: 8, height: 8)
-                    // 模式名换了就滚动替换（旧名上移、新名从下方进入，只裁在文字范围内）。
-                    LumenRollText(displayMode.name)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                }
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.b9xTextDim)
-                    .contentTransition(.opacity)
-
-                LazyVGrid(
-                    columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
-                    spacing: 10
-                ) {
-                    ForEach(DeviceMode.allCases, id: \.self) { mode in
-                        Button {
-                            selectMode(mode)
-                        } label: {
-                            HStack(spacing: 4) {
-                                if displayMode == mode {
-                                    Image(systemName: "checkmark")
-                                        .font(.caption.bold())
-                                }
-                                Text(mode.name)
-                                    .font(.subheadline)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background {
-                                ZStack {
-                                    LumenSurface(tone: .neutral, shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    if displayMode == mode {
-                                        LumenSurface(tone: .prominent, shape: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                            .matchedGeometryEffect(id: "mode.highlight", in: modeHighlight)
-                                    }
-                                }
-                                .allowsHitTesting(false)
-                            }
-                            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .foregroundStyle(displayMode == mode ? .white : .primary)
-                        }
-                        .buttonStyle(.lumenPress)
-                        .accessibilityIdentifier("mode.\(mode.rawValue)")
-                        .accessibilityAddTraits(displayMode == mode ? .isSelected : [])
+                HStack(alignment: .center, spacing: 12) {
+                    LumenIconBadge(Self.symbol(for: displayMode), active: true, size: 42)
+                    VStack(alignment: .leading, spacing: 3) {
+                        LumenRollText(displayMode.name)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(.primary)
+                        Text(subtitle)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.b9xTextDim)
+                            .lineLimit(2)
+                            .contentTransition(.opacity)
                     }
+                    Spacer(minLength: 0)
                 }
-                .animation(Lumen.motion(Lumen.settle, reduce: reduceMotion), value: displayMode)
+                .padding(.horizontal, 6)
+                .padding(.top, 6)
 
-                modeExclusiveRow
+                Rectangle()
+                    .fill(Lumen.hairline)
+                    .frame(height: 1)
+                    .padding(.horizontal, 6)
 
-                if displayMode == .overclock {
-                    Divider()
-                    Text("已开启")
-                        .font(.subheadline)
-                        .foregroundStyle(Color.b9xTextDim)
-                        .frame(maxWidth: .infinity, alignment: .center)
+                LumenNavList(
+                    items: DeviceMode.allCases.map { LumenNavList<DeviceMode>.Item(value: $0, symbol: Self.symbol(for: $0), title: $0.name) },
+                    selection: displayMode,
+                    identifier: { "mode.\($0.rawValue)" },
+                    onSelect: { selectMode($0) }
+                )
+
+                if displayMode != .overclock {
+                    modeExclusiveRow
+                        .padding(14)
+                        .background {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(Lumen.track.opacity(0.7))
+                                .allowsHitTesting(false)
+                        }
+                } else {
+                    HStack(spacing: 8) {
+                        LumenIconBadge("bolt")
+                        Text("已开启")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.b9xTextDim)
+                        Spacer()
+                    }
+                    .padding(14)
+                    .background {
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(Lumen.soft)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
         }
@@ -285,6 +290,11 @@ struct ModeGridView: View {
             TargetAdjustSheet(kind: .cooler)
         }
         // 巡游（CI 截图）：按步骤只改本地选中态展示，不发任何模式帧。
+        .onAppear {
+            if tour.isTouring, tour.step < DeviceMode.allCases.count, tour.step > 0 {
+                localMode = DeviceMode.allCases[tour.step]
+            }
+        }
         .onChange(of: tour.step) { _, step in
             guard tour.isTouring, step < DeviceMode.allCases.count else { return }
             withAnimation(Lumen.motion(Lumen.settle, reduce: reduceMotion)) {

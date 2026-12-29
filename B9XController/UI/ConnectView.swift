@@ -204,8 +204,7 @@ struct ConnectView: View {
                         controller.connect(device)
                     } label: {
                         HStack {
-                            Image(systemName: "snowflake")
-                                .foregroundStyle(Color.b9xAccentLight)
+                            LumenIconBadge("snowflake")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(device.name)
                                     .font(.subheadline.bold())
@@ -276,7 +275,8 @@ struct ConnectView: View {
                                     .font(.caption)
                                     .foregroundStyle(Color.b9xTextDim)
                             } else if selectedModel?.id == entry.id {
-                                Image(systemName: "checkmark.circle.fill")
+                                Image(systemName: "checkmark")
+                                    .font(.system(size: 15, weight: .semibold))
                                     .foregroundStyle(Color.b9xAccentLight)
                             }
                         }

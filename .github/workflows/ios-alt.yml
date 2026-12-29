@@ -37,7 +37,7 @@ jobs:
             -scheme B9XController \
             -sdk iphoneos \
             -configuration Release \
-            CURRENT_PROJECT_VERSION=276 \
+            CURRENT_PROJECT_VERSION=277 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \

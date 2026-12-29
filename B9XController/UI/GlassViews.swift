@@ -248,12 +248,12 @@ struct GlassCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(16)
+            .padding(20)
             .background {
-                LumenCardSurface(shape: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                LumenCardSurface(shape: RoundedRectangle(cornerRadius: 26, style: .continuous))
                     .allowsHitTesting(false)
             }
-            .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
 
@@ -452,7 +452,7 @@ struct LumenSegmented<Value: Hashable>: View {
         }
         .padding(4)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            Capsule()
                 .fill(Lumen.chip)
                 .allowsHitTesting(false)
         }
@@ -477,7 +477,7 @@ struct LumenSegmented<Value: Hashable>: View {
                 .frame(maxWidth: .infinity, minHeight: 36)
                 .background {
                     if selected {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        Capsule()
                             .fill(Lumen.segmentHighlight)
                             .shadow(color: Lumen.shadowWide, radius: 6, x: 0, y: 4)
                             .shadow(color: Lumen.shadowTight, radius: 1.5, x: 0, y: 1)
